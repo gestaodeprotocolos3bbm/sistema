@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GESTÃO DE PROTOCOLOS - SECIP/3ºBBM (v44)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #d6d6d6;
+    }
+    .btn-vistoriador {
+      background: linear-gradient(145deg, #c80000, #a30000);
+      box-shadow: 0 4px 10px rgba(163, 0, 0, 0.28);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-vistoriador:hover {
+      background: linear-gradient(145deg, #df0000, #b80000);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 16px rgba(184, 0, 0, 0.38);
+    }
+    .btn-vistoriador:active {
+      transform: translateY(0);
+    }
+    .card-panel {
+      background-color: #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+    .nav-item {
+      position: relative;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .nav-item::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      height: 3px;
+      background-color: #b80000;
+      transition: all 0.2s ease;
+      transform: translateX(-50%);
+    }
+    .nav-item:hover::after, .nav-item.active::after {
+      width: 80%;
+    }
+    @media (min-width: 768px) {
+      .dropdown-group:hover .dropdown-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+    }
+    .dropdown-menu {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .dropdown-menu.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .custom-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+      -webkit-appearance: none;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #94a3b8;
+      border-radius: 8px;
+      border: 2px solid #e2e8f0;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background-color: #64748b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-900 select-none">
+
+  <!-- BARRA SUPERIOR: LOGO E TÍTULO DO SISTEMA -->
+  <header class="bg-[#e4e4e4] border-b-2 border-slate-500/50 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <div onclick="mostrarTelaInicial()" class="flex items-center gap-3 cursor-pointer group" title="Voltar à Tela Inicial">
+        <div class="w-12 h-12 rounded-xl bg-[#b80000] text-white flex items-center justify-center shadow-md border-2 border-amber-400/80 group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-fire-extinguisher text-xl"></i>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <span class="block text-xs font-bold tracking-wider text-slate-600 uppercase">CBMGO</span>
+          <span class="block text-sm font-extrabold text-[#b80000]">3º BBM</span>
+        </div>
+      </div>
+
+      <h1 onclick="mostrarTelaInicial()" class="text-center text-base sm:text-xl md:text-2xl font-extrabold tracking-wide text-slate-900 uppercase cursor-pointer hover:text-[#b80000] transition-colors">
+        GESTÃO DE PROTOCOLOS - SECIP/3ºBBM (v44)
+      </h1>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sync" onclick="sincronizarPlanilha(true)" title="Sincronizar com Google Sheets" class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white/80 hover:bg-white px-3 py-1.5 rounded-full border border-slate-300 shadow-sm transition-all cursor-pointer">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="sync-text" class="hidden md:inline">Conectando...</span>
+          <i id="sync-icon" class="fa-solid fa-rotate text-[11px] text-slate-500 ml-0.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DE MENUS -->
+  <nav class="bg-[#dcdcdc] border-b-2 border-slate-500/50 shadow-xs sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <ul class="flex flex-wrap items-center gap-1 sm:gap-4 md:gap-8 py-1">
+        
+        <!-- MENU SUSPENSO: CADASTRO -->
+        <li class="relative dropdown-group">
+          <button type="button" onclick="toggleDropdown('menu-cadastro', event)" class="nav-item px-3 py-2.5 text-xs sm:text-sm md:text-base font-bold tracking-wide text-slate-900 hover:text-[#b80000] uppercase cursor-pointer flex items-center gap-1.5">
+            <span>CADASTRO</span>
+            <i class="fa-solid fa-chevron-down text-[10px] opacity-75 transition-transform duration-200"></i>
+          </button>
+          <div id="menu-cadastro" class="dropdown-menu absolute left-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+            <button type="button" onclick="selecionarSubmenu('CADASTRO', 'USUÁRIOS')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-red-50 hover:text-[#b80000] flex items-center gap-2.5 transition-colors cursor-pointer">
+              <i class="fa-solid fa-users w-4 text-center text-[#b80000]"></i>
+              <span>USUÁRIOS</span>
+            </button>
+            <button type="button" onclick="selecionarSubmenu('CADASTRO', 'BAIRROS')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-red-50 hover:text-[#b80000] flex items-center gap-2.5 transition-colors cursor-pointer">
+              <i class="fa-solid fa-map-location-dot w-4 text-center text-[#b80000]"></i>
+              <span>BAIRROS</span>
+            </button>
+          </div>
+        </li>
+
+        <!-- MENU SUSPENSO: GESTÃO -->
+        <li class="relative dropdown-group">
+          <button type="button" onclick="toggleDropdown('menu-gestao', event)" class="nav-item px-3 py-2.5 text-xs sm:text-sm md:text-base font-bold tracking-wide text-slate-900 hover:text-[#b80000] uppercase cursor-pointer flex items-center gap-1.5">
+            <span>GESTÃO</span>
+            <i class="fa-solid fa-chevron-down text-[10px] opacity-75 transition-transform duration-200"></i>
+          </button>
+          <div id="menu-gestao" class="dropdown-menu absolute left-0 top-full mt-1 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+            <button type="button" onclick="mostrarTelaDistribuicao()" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-red-50 hover:text-[#b80000] flex items-center gap-2.5 transition-colors cursor-pointer">
+              <i class="fa-solid fa-share-nodes w-4 text-center text-[#b80000]"></i>
+              <span>DISTRIBUIÇÃO</span>
+            </button>
+            <button type="button" onclick="selecionarSubmenu('GESTÃO', 'CONFERÊNCIA')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-red-50 hover:text-[#b80000] flex items-center gap-2.5 transition-colors cursor-pointer">
+              <i class="fa-solid fa-clipboard-check w-4 text-center text-[#b80000]"></i>
+              <span>CONFERÊNCIA</span>
+            </button>
+          </div>
+        </li>
+
+        <li>
+          <button type="button" onclick="navegarMenu('ESTATÍSTICAS')" class="nav-item px-3 py-2.5 text-xs sm:text-sm md:text-base font-bold tracking-wide text-slate-900 hover:text-[#b80000] uppercase cursor-pointer">
+            ESTATÍSTICAS
+          </button>
+        </li>
+
+        <li>
+          <button type="button" onclick="navegarMenu('MAPA FORÇA')" class="nav-item px-3 py-2.5 text-xs sm:text-sm md:text-base font-bold tracking-wide text-slate-900 hover:text-[#b80000] uppercase cursor-pointer">
+            MAPA FORÇA
+          </button>
+        </li>
+
+      </ul>
+    </div>
+  </nav>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col justify-between gap-8">
+
+    <!-- ==================== VIEW 1: TELA INICIAL ==================== -->
+    <div id="view-inicial" class="flex flex-col gap-8">
+      <section aria-label="Acesso dos Vistoriadores" class="max-w-5xl w-full mx-auto pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5" id="grid-vistoriadores">
+          <!-- Renderizado via JavaScript -->
+        </div>
+      </section>
+
+      <section aria-label="Indicadores de Vistorias" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mt-2">
+        <div class="lg:col-span-8 card-panel p-6 sm:p-8 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-800 uppercase tracking-wide">
+                GRÁFICO ANUAL DAS VISTORIAS MÊS A MÊS
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Total de vistorias concluídas por mês no exercício vigente</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <span id="status-grafico-anual" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                <i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Atualizando...
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-[#b80000] bg-red-50 px-3 py-1 rounded-full">
+                <i class="fa-solid fa-chart-column"></i> Ano Atual
+              </span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="graficoAnual"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 card-panel p-6 sm:p-8 flex flex-col justify-between">
+          <div class="mb-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-800 uppercase tracking-wide leading-snug">
+                GRÁFICO DAS VISTORIAS DO MÊS ATUAL
+              </h2>
+              <span id="status-grafico-mes" class="hidden inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full shrink-0">
+                <i class="fa-solid fa-spinner fa-spin text-[9px]"></i>
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Distribuição por tipo de vistoria</p>
+          </div>
+          <div class="relative w-full h-60 sm:h-64 flex items-center justify-center">
+            <canvas id="graficoMesAtual"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: LISTVIEW DE BAIRROS (CAD_BAIRROS) ==================== -->
+    <div id="view-bairros" class="hidden flex-col gap-6">
+      <div class="card-panel p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div class="flex items-center gap-3.5">
+            <button onclick="mostrarTelaInicial()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Voltar para Tela Inicial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-wide">
+                  BAIRROS CADASTRADOS
+                </h2>
+                <span id="badge-total-bairros" class="text-xs font-bold text-[#b80000] bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100">
+                  0 bairros
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Listagem sincronizada da aba <strong class="text-slate-700">CAD_BAIRROS</strong> (Coluna B, a partir de B2)
+              </p>
+            </div>
+          </div>
+
+          <div class="relative w-full md:w-80">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input 
+              type="text" 
+              id="input-busca-bairro" 
+              oninput="filtrarBairros(this.value)"
+              placeholder="Pesquisar bairro..." 
+              class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all"
+            />
+            <button id="btn-limpar-busca" onclick="limparBuscaBairro()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <i class="fa-solid fa-circle-xmark text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-5 border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+          <div class="grid grid-cols-12 bg-slate-100 px-4 sm:px-6 py-3 text-xs font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+            <div class="col-span-2 sm:col-span-2">ID (Coluna A)</div>
+            <div class="col-span-6 sm:col-span-7">Nome do Bairro (Coluna B)</div>
+            <div class="col-span-4 sm:col-span-3">Região (Coluna C)</div>
+          </div>
+          <div id="listview-bairros-corpo" class="max-h-[520px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar"></div>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="info-exibicao-bairros">Exibindo todos os bairros cadastrados.</span>
+          <button onclick="mostrarTelaInicial()" class="text-[#b80000] hover:underline font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <i class="fa-solid fa-house text-[11px]"></i> Retornar à Tela Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: PAINEL DO VISTORIADOR (VISTORIAS + PENDÊNCIAS) ==================== -->
+    <div id="view-vistoriador" class="hidden flex-col gap-6">
+      <div class="card-panel p-6 sm:p-8">
+        <!-- Cabeçalho do Vistoriador -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div class="flex items-center gap-3.5">
+            <button onclick="mostrarTelaInicial()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Voltar para Tela Inicial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="titulo-vistoriador-view" class="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-wide">
+                  PAINEL DO VISTORIADOR
+                </h2>
+                <span id="badge-total-vistorias" class="text-xs font-bold text-[#b80000] bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100">
+                  0 vistorias
+                </span>
+                <span id="badge-total-pendencias-vist" class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-100">
+                  0 pendências
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Vistoriador ativo: <strong id="filtro-ativo-label" class="text-[#b80000]">-</strong> (Filtro aplicado em LANC_VISTORIA e GESTAO_PROT)
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button onclick="abrirModalNovaVistoria()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm">
+              <i class="fa-solid fa-plus"></i> Nova Vistoria
+            </button>
+            <button onclick="carregarVistoriasVistoriador(vistoriadorAtualAtivo)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-rotate"></i> Atualizar Painel
+            </button>
+            <button onclick="mostrarTelaInicial()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-house"></i> Início
+            </button>
+          </div>
+        </div>
+
+        <!-- Layout Lado a Lado: Esquerda (Vistorias), Direita (Pendências do Vistoriador) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">
+          
+          <!-- COLUNA ESQUERDA: VISTORIAS (LANC_VISTORIA) -->
+          <div class="lg:col-span-6 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+              <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-list text-[#b80000]"></i> Vistorias Realizadas (LANC_VISTORIA)
+              </h3>
+              <div class="flex items-center gap-4 text-xs font-bold text-slate-700 bg-slate-100/80 px-3 py-1.5 rounded-xl border border-slate-200/80">
+                <label class="flex items-center gap-1.5 cursor-pointer hover:text-[#b80000] transition-colors">
+                  <input type="radio" name="filtro-vistorias-periodo" value="HOJE" checked onchange="mudarFiltroPeriodoVistorias()" class="accent-[#b80000] cursor-pointer">
+                  <span>HOJE</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer hover:text-[#b80000] transition-colors">
+                  <input type="radio" name="filtro-vistorias-periodo" value="TODAS" onchange="mudarFiltroPeriodoVistorias()" class="accent-[#b80000] cursor-pointer">
+                  <span>TODAS</span>
+                </label>
+              </div>
+            </div>
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+              <div class="grid grid-cols-12 bg-slate-100 px-3 py-2.5 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <div class="col-span-3">Data (B)</div>
+                <div class="col-span-4">Protocolo (C)</div>
+                <div class="col-span-2">m² (D)</div>
+                <div class="col-span-3">Tipo (E)</div>
+              </div>
+              <div id="listview-vistorias-corpo" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar"></div>
+            </div>
+            <span id="info-exibicao-vistorias" class="text-[11px] text-slate-500 px-1">Aguardando seleção...</span>
+          </div>
+
+          <!-- COLUNA DIREITA: PENDÊNCIAS DO VISTORIADOR (GESTAO_PROT) -->
+          <div class="lg:col-span-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Conferência de Pendências (GESTAO_PROT)
+              </h3>
+            </div>
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+              <div class="grid grid-cols-12 bg-slate-100 px-3 py-2.5 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <div class="col-span-2">ID</div>
+                <div class="col-span-5">Protocolo (B)</div>
+                <div class="col-span-5">Tipo Pendência (D)</div>
+              </div>
+              <div id="listview-pendencias-vistoriador-corpo" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar"></div>
+            </div>
+            <span id="info-exibicao-pendencias-vist" class="text-[11px] text-slate-500 px-1">Clique na linha da pendência para excluir.</span>
+          </div>
+
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Gerenciamento integrado do vistoriador</span>
+          <button onclick="mostrarTelaInicial()" class="text-[#b80000] hover:underline font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <i class="fa-solid fa-house text-[11px]"></i> Retornar à Tela Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: GESTÃO DE PROTOCOLOS - PENDÊNCIAS (GESTAO_PROT) ==================== -->
+    <div id="view-conferencia" class="hidden flex-col gap-6">
+      <div class="card-panel p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div class="flex items-center gap-3.5">
+            <button onclick="mostrarTelaInicial()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Voltar para Tela Inicial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-wide">
+                  GESTÃO DE PROTOCOLOS - PENDÊNCIAS
+                </h2>
+                <span id="badge-total-conferencia" class="text-xs font-bold text-[#b80000] bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100">
+                  0 registros
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Listagem sincronizada da aba <strong class="text-slate-700">GESTAO_PROT</strong> (Colunas A, B, C e D a partir da linha 2)
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="abrirModalInclusao()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm">
+              <i class="fa-solid fa-plus"></i> Incluir
+            </button>
+            <button onclick="carregarConferencia()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-rotate"></i> Atualizar Lista
+            </button>
+            <button onclick="mostrarTelaInicial()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-house"></i> Início
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-5 border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+          <!-- Cabeçalho (Colunas A, B, C e D da aba GESTAO_PROT) -->
+          <div class="grid grid-cols-12 bg-slate-100 px-4 sm:px-6 py-3 text-xs font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+            <div class="col-span-2 sm:col-span-2">ID (Coluna A)</div>
+            <div class="col-span-3 sm:col-span-3">Protocolo (Coluna B)</div>
+            <div class="col-span-3 sm:col-span-3">Vistoriador (Coluna C)</div>
+            <div class="col-span-4 sm:col-span-4">Tipo de Pendência (Coluna D)</div>
+          </div>
+          
+          <!-- Lista Rolável (ListView) -->
+          <div id="listview-conferencia-corpo" class="max-h-[500px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+            <!-- Itens carregados via JS -->
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="info-exibicao-conferencia">Carregando dados da conferência...</span>
+          <button onclick="mostrarTelaInicial()" class="text-[#b80000] hover:underline font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <i class="fa-solid fa-house text-[11px]"></i> Retornar à Tela Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW: GESTÃO > DISTRIBUIÇÃO (8 ABAS) ==================== -->
+    <div id="view-distribuicao" class="hidden flex-col gap-6">
+      <div class="card-panel p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div class="flex items-center gap-3.5">
+            <button onclick="mostrarTelaInicial()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Voltar para Tela Inicial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-wide">
+                  GESTÃO > DISTRIBUIÇÃO DE VISTORIAS
+                </h2>
+                <span id="badge-total-distribuicao" class="text-xs font-bold text-[#b80000] bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100">
+                  0 protocolos
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Distribuição por Região (Aba DISTRIBUICAO - Colunas B, C e D)
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="abrirModalIncluirDistribuicao()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm">
+              <i class="fa-solid fa-plus"></i> Incluir
+            </button>
+            <button onclick="carregarDadosDistribuicaoRegioes(true)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-rotate"></i> Atualizar
+            </button>
+            <button onclick="mostrarTelaInicial()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-house"></i> Início
+            </button>
+          </div>
+        </div>
+
+        <!-- ABAS SUPERIORES (8 REGIÕES) -->
+        <div class="flex flex-wrap items-center gap-2 mt-5 border-b border-slate-200 pb-4" id="container-8-abas">
+          <!-- Gerado via JS -->
+        </div>
+
+        <!-- CONTEÚDO DA ABA ATIVA -->
+        <div class="mt-5 bg-slate-50/60 border border-slate-200 rounded-2xl p-5 shadow-2xs">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+            <h3 id="distribuicao-titulo-regiao" class="text-sm sm:text-base font-extrabold text-slate-800 uppercase">
+              REGIÃO: -
+            </h3>
+            <span id="distribuicao-responsavel" class="text-xs sm:text-sm font-bold text-[#b80000] bg-red-50 px-3 py-1 rounded-xl border border-red-200">
+              Responsável: -
+            </span>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-xs custom-scrollbar">
+            <table class="w-full text-left border-collapse">
+              <thead id="listview-distribuicao-cabecalho" class="bg-slate-100 text-xs font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Coluna A</th>
+                  <th class="px-4 py-3">Coluna B</th>
+                  <th class="px-4 py-3">Coluna C (Região)</th>
+                  <th class="px-4 py-3">Coluna D</th>
+                </tr>
+              </thead>
+              <tbody id="listview-distribuicao-corpo" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="info-exibicao-distribuicao">Selecione uma região acima para visualizar os protocolos distribuídos.</span>
+          <button onclick="mostrarTelaInicial()" class="text-[#b80000] hover:underline font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <i class="fa-solid fa-house text-[11px]"></i> Retornar à Tela Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== VIEW 5: ESTATÍSTICAS DAS VISTORIAS REALIZADAS ==================== -->
+    <div id="view-estatisticas" class="hidden flex-col gap-6">
+      <div class="card-panel p-6 sm:p-8">
+        <!-- Cabeçalho e Filtros -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div class="flex items-center gap-3.5">
+            <button onclick="mostrarTelaInicial()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Voltar para Tela Inicial">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-wide">
+                  ESTATÍSTICAS DAS VISTORIAS REALIZADAS
+                </h2>
+                <span id="badge-total-estatisticas" class="text-xs font-bold text-[#b80000] bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100">
+                  0 vistorias no período
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Consolidação analítica da aba <strong class="text-slate-700">LANC_VISTORIA</strong> por tipo de vistoria e produtividade por vistoriador
+              </p>
+            </div>
+          </div>
+
+          <!-- Comboboxes de Filtro (Mês e Ano) + Botões -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-300">
+              <label for="select-estatistica-mes" class="text-xs font-extrabold text-slate-600 uppercase">Mês:</label>
+              <select id="select-estatistica-mes" onchange="processarEstatisticas()" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer">
+                <option value="01">Janeiro</option>
+                <option value="02">Fevereiro</option>
+                <option value="03">Março</option>
+                <option value="04">Abril</option>
+                <option value="05">Maio</option>
+                <option value="06">Junho</option>
+                <option value="07">Julho</option>
+                <option value="08">Agosto</option>
+                <option value="09">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+                <option value="TODOS">Todos os Meses</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-300">
+              <label for="select-estatistica-ano" class="text-xs font-extrabold text-slate-600 uppercase">Ano:</label>
+              <select id="select-estatistica-ano" onchange="processarEstatisticas()" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer">
+                <!-- Preenchido dinamicamente com foco no ano atual -->
+              </select>
+            </div>
+
+            <button onclick="carregarEstatisticas(true)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer" title="Atualizar dados da planilha">
+              <i class="fa-solid fa-rotate"></i> Atualizar
+            </button>
+
+            <button onclick="exportarRelatorioEstatisticasPDF()" class="px-4 py-2 bg-[#b80000] hover:bg-[#990000] text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm" title="Exportar relatório consolidado em PDF">
+              <i class="fa-solid fa-file-pdf"></i> Relatório PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Duas ListViews lado a lado -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">
+          
+          <!-- LISTVIEW 1: POR TIPO DE VISTORIA (Coluna E) -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-[#b80000]"></i> Por Tipo de Vistoria (Coluna E)
+              </h3>
+            </div>
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+              <div class="grid grid-cols-12 bg-slate-100 px-4 py-3 text-xs font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <div class="col-span-8">Tipo de Vistoria</div>
+                <div class="col-span-4 text-right">Quantidade</div>
+              </div>
+              <div id="listview-estatistica-tipos" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+                <!-- Preenchido via JS -->
+              </div>
+              <div id="rodape-estatistica-tipos" class="grid grid-cols-12 bg-slate-50 px-4 py-3 text-xs font-extrabold text-slate-900 uppercase border-t border-slate-200">
+                <div class="col-span-8">Total Geral</div>
+                <div id="total-qtd-tipos" class="col-span-4 text-right text-[#b80000]">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LISTVIEW 2: POR VISTORIADOR (Coluna F + Soma Metragem Coluna D) -->
+          <div class="lg:col-span-7 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-user-check text-[#b80000]"></i> Por Vistoriador (Coluna F)
+              </h3>
+            </div>
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+              <div class="grid grid-cols-12 bg-slate-100 px-4 py-3 text-xs font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <div class="col-span-6">Vistoriador</div>
+                <div class="col-span-3 text-right">Qtd. Vistorias</div>
+                <div class="col-span-3 text-right">Metragem Total (m²)</div>
+              </div>
+              <div id="listview-estatistica-vistoriadores" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+                <!-- Preenchido via JS -->
+              </div>
+              <div id="rodape-estatistica-vistoriadores" class="grid grid-cols-12 bg-slate-50 px-4 py-3 text-xs font-extrabold text-slate-900 uppercase border-t border-slate-200">
+                <div class="col-span-6">Total Geral</div>
+                <div id="total-qtd-vistoriadores" class="col-span-3 text-right text-[#b80000]">0</div>
+                <div id="total-metragem-vistoriadores" class="col-span-3 text-right text-slate-900">0,00 m²</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="info-exibicao-estatisticas">Selecione o mês e o ano de referência para filtrar os indicadores.</span>
+          <button onclick="mostrarTelaInicial()" class="text-[#b80000] hover:underline font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <i class="fa-solid fa-house text-[11px]"></i> Retornar à Tela Inicial
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="bg-[#e4e4e4] border-t-2 border-slate-500/50 py-3 px-6 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-2">
+      <span><strong>SECIP / 3º BBM</strong> — Seção Contra Incêndio e Pânico</span>
+      <span id="footer-status">Planilha: gestao_data_base (GESTAO_PROT) — v44</span>
+    </div>
+  </footer>
+
+  <!-- MODAL DE LANÇAMENTO DE NOVA VISTORIA (LANC_VISTORIA) -->
+  <div id="modal-nova-vistoria-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="fecharModalNovaVistoria()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-red-100 text-[#b80000] flex items-center justify-center font-bold">
+            <i class="fa-solid fa-clipboard-check"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 uppercase leading-tight">Nova Vistoria</h3>
+            <p id="subtitulo-modal-vistoria" class="text-[11px] font-bold text-[#b80000] uppercase">Vistoriador: -</p>
+          </div>
+        </div>
+        <button onclick="fecharModalNovaVistoria()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <!-- Data da Vistoria -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Data da Vistoria (Coluna B)</label>
+          <input 
+            type="text" 
+            id="input-vistoria-data" 
+            oninput="mascaraData(this)" 
+            maxlength="10" 
+            placeholder="DD/MM/AAAA" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 tracking-wider placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all font-mono" 
+          />
+        </div>
+
+        <!-- Número do Protocolo -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Número do Protocolo</label>
+          <input 
+            type="text" 
+            id="input-vistoria-protocolo" 
+            oninput="mascaraProtocolo(this)" 
+            maxlength="10" 
+            placeholder="Ex: 165890/26" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#b80000] tracking-wider placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all font-mono" 
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Digite apenas os números. A barra (/) será inserida automaticamente.</p>
+        </div>
+
+        <!-- Metragem -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Metragem (m²) (Coluna D)</label>
+          <input 
+            type="text" 
+            id="input-vistoria-metragem" 
+            placeholder="Ex: 250" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all" 
+          />
+        </div>
+
+        <!-- Tipo de Vistoria -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tipo de Vistoria (Coluna E)</label>
+          <select id="select-vistoria-tipo" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all cursor-pointer">
+            <option value="FUNCIONAMENTO">FUNCIONAMENTO</option>
+            <option value="HABITE-SE">HABITE-SE</option>
+            <option value="RETORNO">RETORNO</option>
+            <option value="LIGAÇÃO">LIGAÇÃO</option>
+            <option value="DENÚNCIA">DENÚNCIA</option>
+            <option value="INOPINADA">INOPINADA</option>
+            <option value="NOTIFICAÇÃO">NOTIFICAÇÃO</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+        <button onclick="fecharModalNovaVistoria()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-salvar-vistoria" onclick="salvarNovaVistoria()" class="px-6 py-2.5 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md inline-flex items-center gap-2">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE INCLUSÃO DE PENDÊNCIA -->
+  <div id="modal-inclusao-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-red-100 text-[#b80000] flex items-center justify-center font-bold">
+            <i class="fa-solid fa-circle-plus"></i>
+          </span>
+          <h3 class="text-base font-extrabold text-slate-900 uppercase">Nova Pendência</h3>
+        </div>
+        <button onclick="fecharModalInclusao()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Número do Protocolo</label>
+          <input 
+            type="text" 
+            id="input-novo-protocolo" 
+            oninput="mascaraProtocolo(this)" 
+            maxlength="10" 
+            placeholder="Ex: 165890/26" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#b80000] tracking-wider placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all font-mono" 
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Digite apenas os números. A barra (/) será inserida automaticamente.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Vistoriador (CAD_USUARIO)</label>
+          <select id="select-novo-vistoriador" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all cursor-pointer">
+            <!-- Preenchido via JS -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tipo de Pendência</label>
+          <select id="select-novo-tipo" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all cursor-pointer">
+            <option value="DOCUMENTOS">DOCUMENTOS</option>
+            <option value="RETORNO">RETORNO</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+        <button onclick="fecharModalInclusao()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button onclick="salvarNovaPendencia()" class="px-6 py-2.5 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md">
+          Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE INCLUSÃO NA DISTRIBUIÇÃO -->
+  <div id="modal-incluir-distribuicao-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="fecharModalIncluirDistribuicao()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-red-100 text-[#b80000] flex items-center justify-center font-bold">
+            <i class="fa-solid fa-share-nodes"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 uppercase leading-tight">Incluir Distribuição</h3>
+            <p class="text-[11px] font-semibold text-slate-500">Vincular protocolo ao bairro e região</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalIncluirDistribuicao()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <!-- Campo Protocolo com a mesma máscara -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Número do Protocolo</label>
+          <input 
+            type="text" 
+            id="input-dist-protocolo" 
+            oninput="mascaraProtocolo(this)" 
+            maxlength="10" 
+            placeholder="Ex: 165890/26" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-[#b80000] tracking-wider placeholder-slate-400 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all font-mono" 
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Digite apenas os números. A barra (/) será inserida automaticamente.</p>
+        </div>
+
+        <!-- Combobox com todos os bairros da Coluna B de CAD_BAIRROS -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Bairro (CAD_BAIRROS)</label>
+          <select 
+            id="select-dist-bairro" 
+            onchange="atualizarRegiaoSelecionadaDistribuicao()" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-[#b80000] focus:ring-2 focus:ring-red-500/20 transition-all cursor-pointer"
+          >
+            <option value="">Carregando bairros...</option>
+          </select>
+        </div>
+
+        <!-- Indicador da variável de Região identificada automaticamente -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 uppercase">Região Identificada:</span>
+          <span id="badge-regiao-identificada" class="text-xs font-extrabold text-[#b80000] bg-red-50 border border-red-200 px-3 py-1 rounded-full uppercase">
+            -
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+        <button type="button" onclick="fecharModalIncluirDistribuicao()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btn-salvar-distribuicao" onclick="salvarNovaDistribuicao()" class="px-6 py-2.5 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md inline-flex items-center gap-2">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE EXCLUSÃO DE PENDÊNCIA -->
+  <div id="modal-exclusao-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 transform transition-all text-center" onclick="event.stopPropagation()">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-[#b80000] flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-slate-900 mb-2">Excluir Pendência</h3>
+      <p id="modal-exclusao-texto" class="text-sm text-slate-600 mb-6 leading-relaxed">
+        Deseja excluir essa pendência?
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="fecharModalExclusao()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Não
+        </button>
+        <button id="btn-confirmar-exclusao" onclick="executarExclusaoPendencia()" class="flex-1 py-2.5 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md">
+          Sim
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE EXCLUSÃO DE VISTORIA -->
+  <div id="modal-exclusao-vistoria-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="fecharModalExclusaoVistoria()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 transform transition-all text-center" onclick="event.stopPropagation()">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-[#b80000] flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-slate-900 mb-2">Apagar Vistoria</h3>
+      <p id="modal-exclusao-vistoria-texto" class="text-sm text-slate-600 mb-6 leading-relaxed">
+        Tem certeza que deseja apagar este registro?
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="fecharModalExclusaoVistoria()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Não
+        </button>
+        <button onclick="executarExclusaoVistoria()" class="flex-1 py-2.5 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md">
+          Sim
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL MAPA FORÇA -->
+  <div id="modal-mapa-forca-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-2 sm:p-3" onclick="fecharModalMapaForca()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-3 sm:p-4 shadow-2xl border border-slate-200 transform transition-all max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-red-100 text-[#b80000] flex items-center justify-center font-bold">
+            <i class="fa-solid fa-shield-halved text-sm"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 uppercase leading-tight">MAPA FORÇA</h3>
+            <p id="subtitulo-mapa-forca-data" class="text-[10px] font-bold text-[#b80000] uppercase">Data: -</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalMapaForca()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer" title="Fechar">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Corpo Rolável com as 3 Tabelas -->
+      <div id="mf-corpo-rolavel" class="overflow-y-auto pr-1.5 custom-scrollbar flex flex-col gap-2.5 text-xs my-0.5 max-h-[70vh]">
+        
+        <!-- TABELA 1: PRODUÇÃO DO DIA -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-2xs">
+          <div class="divide-y divide-slate-200">
+            <!-- VISTORIAS REALIZADAS (Automático da LANC_VISTORIA do dia - Não editável) -->
+            <div class="flex items-center justify-between px-3 py-1.5 bg-slate-50/80">
+              <div class="flex flex-col">
+                <span class="font-extrabold text-slate-800 uppercase text-[11px]">VISTORIAS REALIZADAS</span>
+                <span class="text-[9px] text-emerald-700 font-semibold flex items-center gap-1">
+                  <i class="fa-solid fa-lock text-[8px]"></i> Soma automática do dia (LANC_VISTORIA)
+                </span>
+              </div>
+              <div class="flex items-center">
+                <span id="mf-vistorias-realizadas" class="min-w-[38px] text-center font-extrabold text-xs text-[#b80000] bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">
+                  <i class="fa-solid fa-spinner fa-spin text-xs"></i>
+                </span>
+              </div>
+            </div>
+
+            <!-- PROJETOS ANALISADOS (Editável + e -) -->
+            <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50 transition-colors">
+              <span class="font-bold text-slate-800 uppercase text-[11px]">PROJETOS ANALISADOS</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="alterarQtdMapaForca('mf-projetos-analisados', -1)" class="w-6 h-6 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold flex items-center justify-center transition-colors cursor-pointer text-xs">-</button>
+                <span id="mf-projetos-analisados" class="w-7 text-center font-extrabold text-slate-900 text-xs">0</span>
+                <button type="button" onclick="alterarQtdMapaForca('mf-projetos-analisados', 1)" class="w-6 h-6 rounded-md bg-[#b80000] hover:bg-[#990000] text-white font-extrabold flex items-center justify-center transition-colors cursor-pointer text-xs">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABELA 2: EFETIVO -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-2xs">
+          <div class="bg-slate-800 text-white text-center py-1.5 font-extrabold text-[11px] uppercase tracking-wider">
+            EFETIVO
+          </div>
+          <div id="mf-lista-efetivo" class="divide-y divide-slate-200">
+            <!-- Preenchido via JS -->
+          </div>
+          <div class="bg-slate-100 px-3 py-1.5 flex items-center justify-between border-t border-slate-300">
+            <span class="font-extrabold text-[10px] text-slate-700 uppercase">TOTAL EFETIVO</span>
+            <span id="mf-total-efetivo" class="font-extrabold text-xs text-[#b80000]">0</span>
+          </div>
+        </div>
+
+        <!-- TABELA 3: VIATURAS -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-2xs">
+          <div class="bg-slate-800 text-white text-center py-1.5 font-extrabold text-[11px] uppercase tracking-wider">
+            VIATURAS
+          </div>
+          <div id="mf-lista-viaturas" class="divide-y divide-slate-200">
+            <!-- Preenchido via JS -->
+          </div>
+          <div class="bg-slate-100 px-3 py-1.5 flex items-center justify-between border-t border-slate-300">
+            <span class="font-extrabold text-[10px] text-slate-700 uppercase">TOTAL VIATURAS</span>
+            <span id="mf-total-viaturas" class="font-extrabold text-xs text-[#b80000]">0</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Rodapé com Botões -->
+      <div class="flex items-center justify-end gap-2.5 mt-3 pt-2.5 border-t border-slate-100 shrink-0">
+        <button type="button" onclick="fecharModalMapaForca()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmarMapaForcaPDF()" class="px-4 py-2 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-file-pdf"></i> CONFIRMAR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE VISUALIZAÇÃO / DETALHES -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="fecharModal(event)">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-red-100 text-[#b80000] flex items-center justify-center font-bold">
+            <i id="modal-icon" class="fa-solid fa-user-shield"></i>
+          </span>
+          <h3 id="modal-titulo" class="text-base font-extrabold text-slate-900 uppercase">Título</h3>
+        </div>
+        <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modal-corpo" class="text-sm text-slate-600 leading-relaxed mb-6">
+        Conteúdo da área selecionada.
+      </div>
+      <div class="flex justify-end">
+        <button onclick="fecharModal()" class="px-5 py-2 rounded-xl bg-[#b80000] hover:bg-[#990000] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DA PLANILHA GOOGLE SHEETS
+    // =========================================================================
+    const SPREADSHEET_ID = '1thLGz5rVlwTEd5gj7YpGDVWaua1xWb2w4AhxyeioN38';
+    const SHEET_CAD_USUARIO = 'CAD_USUARIO';
+    const SHEET_CAD_BAIRROS = 'CAD_BAIRROS';
+    const SHEET_LANC_VISTORIA = 'LANC_VISTORIA';
+    const SHEET_GESTAO_PROT = 'GESTAO_PROT';
+
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbysGNGAtTve5JcB8kEanpDtkm1y7-S5vmri_qOLFjqhG_G1msbfGf2Hd1uRIcWhfVD6/exec';
+
+    function chamarAppsScriptJSONP(params) {
+      return new Promise((resolve) => {
+        const cbName = 'secipCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        let concluido = false;
+
+        const limpar = () => {
+          window[cbName] = function() {};
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (!concluido) {
+            concluido = true;
+            limpar();
+            resolve({ ok: false, erro: 'Tempo esgotado ao conectar ao Apps Script.' });
+          }
+        }, 25000);
+
+        window[cbName] = function(resposta) {
+          if (!concluido) {
+            concluido = true;
+            clearTimeout(timer);
+            limpar();
+            resolve(resposta || { ok: false });
+          }
+        };
+
+        script.onerror = function() {
+          if (!concluido) {
+            concluido = true;
+            clearTimeout(timer);
+            limpar();
+            resolve({ ok: false, erro: 'Falha de rede ao conectar ao Apps Script.' });
+          }
+        };
+
+        const query = new URLSearchParams({ ...params, callback: cbName, t: Date.now() });
+        script.src = `${APPS_SCRIPT_URL}?${query.toString()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    let vistoriadorAtualAtivo = '';
+
+    let usuariosPlanilha = [
+      { id: 1, nomeGuerra: 'ST ALISSON', rg: '1430', funcao: 'VISTORIADOR', celula: 'B2' },
+      { id: 2, nomeGuerra: 'ST BARROZO', rg: '2130', funcao: 'VISTORIADOR', celula: 'B3' },
+      { id: 3, nomeGuerra: 'ST RÔMULO', rg: '2187', funcao: 'VISTORIADOR', celula: 'B4' },
+      { id: 4, nomeGuerra: 'SGT GUIMARÃES', rg: '2150', funcao: 'VISTORIADOR', celula: 'B5' },
+      { id: 5, nomeGuerra: 'SGT DAYANA', rg: '3039', funcao: 'VISTORIADOR', celula: 'B6' },
+      { id: 6, nomeGuerra: 'SGT FRANCISCO', rg: '2415', funcao: 'VISTORIADOR', celula: 'B7' },
+      { id: 7, nomeGuerra: 'SGT ELBER', rg: '3450', funcao: 'VISTORIADOR', celula: 'B8' },
+      { id: 8, nomeGuerra: 'VISTORIADOR 8', rg: '-', funcao: 'VISTORIADOR', celula: 'B9' }
+    ];
+
+    let bairrosPlanilha = [];
+    let cacheDadosDistribuicao = [];
+    let cabecalhosDistribuicao = ['ID', 'PROTOCOLO', 'REGIÃO', 'BAIRRO'];
+    let regiaoAtivaDistribuicao = 'CENTRAL';
+    let regiaoIdentificadaDistribuicao = '';
+
+    const REGIOES_FIXAS_DISTRIBUICAO = [
+      { regiao: 'CENTRAL', responsavel: 'SGT ELBER' },
+      { regiao: 'GRANDE JAIARA', responsavel: 'SGT FRANCISCO' },
+      { regiao: 'GRANDE JUNDIAÍ', responsavel: 'ST ALISSON' },
+      { regiao: 'REGIÃO NORDESTE', responsavel: 'ST RÔMULO' },
+      { regiao: 'REGIÃO NORTE', responsavel: 'SGT GUIMARÃES' },
+      { regiao: 'REGIÃO SUL', responsavel: 'ST BARROZO' },
+      { regiao: 'PEDRO LUDOVICO', responsavel: 'SGT DAYANA' },
+      { regiao: 'OUTROS', responsavel: 'TODOS' }
+    ];
+
+    function normalizarTexto(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    function formatarDataSimples(dataVal) {
+      if (!dataVal) return '-';
+      let str = String(dataVal).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) return str;
+      const gvizMatch = str.match(/^Date\((\d+),(\d+),(\d+)/);
+      if (gvizMatch) {
+        const ano = gvizMatch[1];
+        const mes = String(parseInt(gvizMatch[2], 10) + 1).padStart(2, '0');
+        const dia = String(parseInt(gvizMatch[3], 10)).padStart(2, '0');
+        return `${dia}/${mes}/${ano}`;
+      }
+      let d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        let dia = String(d.getDate()).padStart(2, '0');
+        let mes = String(d.getMonth() + 1).padStart(2, '0');
+        let ano = d.getFullYear();
+        return `${dia}/${mes}/${ano}`;
+      }
+      return str.split(' ')[0];
+    }
+
+    function obterDataHojeFormatada() {
+      const hoje = new Date();
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const ano = hoje.getFullYear();
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function mascaraProtocolo(input) {
+      let valor = input.value.replace(/\D/g, '');
+      if (valor.length > 8) valor = valor.substring(0, 8);
+      if (valor.length > 2) {
+        const parteAno = valor.slice(-2);
+        const parteNum = valor.slice(0, -2);
+        valor = parteNum + '/' + parteAno;
+      }
+      input.value = valor;
+    }
+
+    function mascaraData(input) {
+      let v = input.value.replace(/\D/g, '');
+      if (v.length > 8) v = v.substring(0, 8);
+      if (v.length >= 5) {
+        v = v.substring(0, 2) + '/' + v.substring(2, 4) + '/' + v.substring(4);
+      } else if (v.length >= 3) {
+        v = v.substring(0, 2) + '/' + v.substring(2);
+      }
+      input.value = v;
+    }
+
+    // =========================================================================
+    // CACHE INTELIGENTE COM TTL + DEDUPLICAÇÃO DE REQUISIÇÕES (MAIS VELOCIDADE)
+    // =========================================================================
+    const CACHE_TTL_MS = {
+      VISTORIAS: 2 * 60 * 1000,      // 2 min
+      PENDENCIAS: 2 * 60 * 1000,     // 2 min
+      DISTRIBUICAO: 3 * 60 * 1000,   // 3 min
+      BAIRROS: 30 * 60 * 1000,       // 30 min (raramente muda)
+      USUARIOS: 30 * 60 * 1000       // 30 min
+    };
+
+    const _promessasEmVoo = {};
+
+    function chamarAppsScriptUnico(params) {
+      const chave = JSON.stringify(params);
+      if (_promessasEmVoo[chave]) return _promessasEmVoo[chave];
+      _promessasEmVoo[chave] = chamarAppsScriptJSONP(params).finally(() => {
+        delete _promessasEmVoo[chave];
+      });
+      return _promessasEmVoo[chave];
+    }
+
+    function lerCacheComTTL(chave, ttlMs) {
+      try {
+        const bruto = localStorage.getItem(chave);
+        if (!bruto) return null;
+        const parsed = JSON.parse(bruto);
+        if (!parsed || !Array.isArray(parsed.dados)) return null;
+        const fresco = (Date.now() - (parsed.ts || 0)) < ttlMs;
+        return { dados: parsed.dados, fresco };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function gravarCacheTTL(chave, dados) {
+      try {
+        localStorage.setItem(chave, JSON.stringify({ ts: Date.now(), dados }));
+      } catch (_) {}
+    }
+
+    async function obterBairrosAoVivo(forcarRede = false) {
+      if (!forcarRede) {
+        const cache = lerCacheComTTL('secip_cache_bairros_v1', CACHE_TTL_MS.BAIRROS);
+        if (cache && cache.fresco && cache.dados.length > 0) {
+          return { dados: cache.dados, ok: true, fromCache: true };
+        }
+      }
+      const res = await chamarAppsScriptUnico({ action: 'listBairros' });
+      if (res && res.ok && Array.isArray(res.dados)) {
+        gravarCacheTTL('secip_cache_bairros_v1', res.dados);
+        return { dados: res.dados, ok: true };
+      }
+      const fallback = lerCacheComTTL('secip_cache_bairros_v1', Infinity);
+      if (fallback && fallback.dados.length > 0) {
+        return { dados: fallback.dados, ok: true, fromCache: true };
+      }
+      return { dados: [], ok: false, motivo: (res && res.erro) || 'Falha ao ler CAD_BAIRROS via Apps Script.' };
+    }
+
+    async function obterTodasPendenciasAoVivo(forcarRede = false) {
+      if (!forcarRede) {
+        const cache = lerCacheComTTL('secip_cache_pendencias_v1', CACHE_TTL_MS.PENDENCIAS);
+        if (cache && cache.fresco) {
+          return { dados: cache.dados, ok: true, fromCache: true };
+        }
+      }
+      const res = await chamarAppsScriptUnico({ action: 'list' });
+      if (res && res.ok && Array.isArray(res.dados)) {
+        gravarCacheTTL('secip_cache_pendencias_v1', res.dados);
+        return { dados: res.dados, ok: true };
+      }
+      return { dados: [], ok: false, motivo: (res && res.erro) || 'Falha ao ler GESTAO_PROT via Apps Script.' };
+    }
+
+    async function obterTodasVistoriasAoVivo(forcarRede = false) {
+      if (!forcarRede) {
+        const cache = lerCacheComTTL('secip_cache_vistorias_v1', CACHE_TTL_MS.VISTORIAS);
+        if (cache && cache.fresco) {
+          return { dados: cache.dados, ok: true, fromCache: true };
+        }
+      }
+      const res = await chamarAppsScriptUnico({ action: 'listVistorias' });
+      if (res && res.ok && Array.isArray(res.dados)) {
+        gravarCacheTTL('secip_cache_vistorias_v1', res.dados);
+        return { dados: res.dados, ok: true };
+      }
+      return { dados: [], ok: false, motivo: (res && res.erro) || 'Falha ao ler LANC_VISTORIA via Apps Script.' };
+    }
+
+    function atualizarStatusSync(estado, texto) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      const icon = document.getElementById('sync-icon');
+
+      dot.className = 'w-2 h-2 rounded-full';
+      icon.className = 'fa-solid fa-rotate text-[11px] text-slate-500 ml-0.5';
+
+      if (estado === 'loading') {
+        dot.classList.add('bg-amber-500', 'animate-pulse');
+        icon.classList.add('fa-spin');
+      } else if (estado === 'online') {
+        dot.classList.add('bg-emerald-500');
+      } else {
+        dot.classList.add('bg-blue-500');
+      }
+      label.textContent = texto;
+    }
+
+    async function sincronizarPlanilha(manual = false) {
+      atualizarStatusSync('loading', 'Sincronizando...');
+      try {
+        const boot = await chamarAppsScriptUnico({ action: 'bootstrap' });
+        if (boot && boot.ok) {
+          if (Array.isArray(boot.usuarios) && boot.usuarios.length > 0) {
+            usuariosPlanilha = boot.usuarios.slice(0, 8);
+            gravarCacheTTL('secip_cache_usuarios_v1', usuariosPlanilha);
+            renderizarBotoesVistoriadores();
+          }
+          if (Array.isArray(boot.bairros)) {
+            bairrosPlanilha = boot.bairros;
+            gravarCacheTTL('secip_cache_bairros_v1', boot.bairros);
+            window.erroLeituraBairros = '';
+          }
+          if (Array.isArray(boot.pendencias)) {
+            window.dadosConferenciaAtuais = boot.pendencias;
+            gravarCacheTTL('secip_cache_pendencias_v1', boot.pendencias);
+          }
+          if (Array.isArray(boot.vistorias)) {
+            window.vistoriasBrutasEstatisticas = boot.vistorias;
+            gravarCacheTTL('secip_cache_vistorias_v1', boot.vistorias);
+            atualizarGraficosTelaInicial(boot.vistorias);
+          }
+          if (Array.isArray(boot.distribuicao)) {
+            gravarCacheTTL('secip_cache_distribuicao_v1', boot.distribuicao);
+          }
+          atualizarStatusSync('online', 'Planilha Sincronizada');
+          if (manual) {
+            abrirModal('Sincronização Concluída', 'Todos os dados foram atualizados em uma única chamada rápida.', 'fa-circle-check');
+          }
+          return;
+        }
+
+        const resBairros = await obterBairrosAoVivo();
+        if (resBairros.ok) {
+          bairrosPlanilha = resBairros.dados;
+          window.erroLeituraBairros = '';
+          atualizarStatusSync('online', 'Planilha Sincronizada');
+        } else {
+          window.erroLeituraBairros = resBairros.motivo || 'Falha ao conectar ao Apps Script.';
+          atualizarStatusSync('cached', 'Erro de Conexão');
+        }
+        if (manual) {
+          abrirModal('Sincronização', resBairros.ok ? 'Bairros sincronizados com sucesso!' : window.erroLeituraBairros, 'fa-database');
+        }
+      } catch (erro) {
+        window.erroLeituraBairros = String(erro.message || erro);
+        atualizarStatusSync('cached', 'Erro de Conexão');
+        if (manual) {
+          abrirModal('Erro na Sincronização', window.erroLeituraBairros, 'fa-triangle-exclamation');
+        }
+      }
+    }
+
+    // =========================================================================
+    // CONTROLE DE NAVEGAÇÃO ENTRE TELAS
+    // =========================================================================
+    function ocultarTodasViews() {
+      ['view-inicial', 'view-bairros', 'view-vistoriador', 'view-conferencia', 'view-distribuicao', 'view-estatisticas'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+    }
+
+    function mostrarTelaInicial() {
+      ocultarTodasViews();
+      document.getElementById('view-inicial').classList.remove('hidden');
+      document.getElementById('view-inicial').classList.add('flex');
+      fecharTodosDropdowns();
+    }
+
+    async function mostrarTelaBairros() {
+      ocultarTodasViews();
+      document.getElementById('view-bairros').classList.remove('hidden');
+      document.getElementById('view-bairros').classList.add('flex');
+
+      const inputBusca = document.getElementById('input-busca-bairro');
+      if (inputBusca) inputBusca.value = '';
+      document.getElementById('btn-limpar-busca').classList.add('hidden');
+
+      const container = document.getElementById('listview-bairros-corpo');
+      container.innerHTML = `
+        <div class="py-12 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-[#b80000] mb-2 block"></i>
+          <p class="font-semibold text-sm">Carregando bairros ao vivo da aba CAD_BAIRROS...</p>
+        </div>
+      `;
+      const res = await obterBairrosAoVivo();
+      if (res.ok) {
+        bairrosPlanilha = res.dados;
+        window.erroLeituraBairros = '';
+      } else {
+        window.erroLeituraBairros = res.motivo;
+      }
+      renderizarListViewBairros(bairrosPlanilha);
+    }
+
+    function mostrarTelaVistoriador(nomeVistoriador) {
+      vistoriadorAtualAtivo = String(nomeVistoriador).trim();
+      ocultarTodasViews();
+      document.getElementById('view-vistoriador').classList.remove('hidden');
+      document.getElementById('view-vistoriador').classList.add('flex');
+
+      document.getElementById('titulo-vistoriador-view').textContent = `PAINEL — ${vistoriadorAtualAtivo}`;
+      document.getElementById('filtro-ativo-label').textContent = `"${vistoriadorAtualAtivo}"`;
+
+      carregarVistoriasVistoriador(vistoriadorAtualAtivo);
+    }
+
+    function mostrarTelaConferencia() {
+      ocultarTodasViews();
+      document.getElementById('view-conferencia').classList.remove('hidden');
+      document.getElementById('view-conferencia').classList.add('flex');
+      carregarConferencia();
+    }
+
+    // =========================================================================
+    // CONFERÊNCIA DE PENDÊNCIAS (GESTAO_PROT)
+    // =========================================================================
+    async function carregarConferencia() {
+      const container = document.getElementById('listview-conferencia-corpo');
+      const badgeTotal = document.getElementById('badge-total-conferencia');
+      const infoExibicao = document.getElementById('info-exibicao-conferencia');
+
+      container.innerHTML = `
+        <div class="py-12 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-[#b80000] mb-2 block"></i>
+          <p class="font-semibold text-sm">Lendo registros ao vivo da aba GESTAO_PROT...</p>
+        </div>
+      `;
+      badgeTotal.textContent = '...';
+      infoExibicao.textContent = 'Sincronizando com a planilha Google Sheets...';
+
+      const resultado = await obterTodasPendenciasAoVivo(true);
+      const registrosEncontrados = resultado.dados;
+      window.dadosConferenciaAtuais = registrosEncontrados;
+
+      if (!resultado.ok) {
+        badgeTotal.textContent = '0 registros';
+        container.innerHTML = `
+          <div class="py-12 text-center text-slate-500 px-4">
+            <i class="fa-solid fa-triangle-exclamation text-3xl text-amber-500 mb-2 block"></i>
+            <p class="font-bold text-sm text-slate-700">Não foi possível ler os dados ao vivo da planilha.</p>
+            <p class="text-xs text-slate-500 mt-1">${resultado.motivo || ''}</p>
+          </div>
+        `;
+        infoExibicao.textContent = 'Erro de conexão na leitura da aba GESTAO_PROT.';
+        return;
+      }
+
+      badgeTotal.textContent = `${registrosEncontrados.length} ${registrosEncontrados.length === 1 ? 'registro' : 'registros'}`;
+
+      if (registrosEncontrados.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center text-slate-500">
+            <i class="fa-solid fa-circle-check text-3xl text-emerald-500 mb-2 block"></i>
+            <p class="font-bold text-sm text-slate-700">Nenhuma pendência cadastrada na aba GESTAO_PROT.</p>
+          </div>
+        `;
+        infoExibicao.textContent = '0 registros encontrados na planilha.';
+        return;
+      }
+
+      container.innerHTML = registrosEncontrados.map((item) => `
+        <div onclick="abrirModalExclusao('${item.id}', '${item.protocolo}')" class="grid grid-cols-12 items-center px-4 sm:px-6 py-3.5 hover:bg-red-50/75 transition-colors group cursor-pointer" title="Clique para excluir esta pendência (ID: ${item.id})">
+          <div class="col-span-2 sm:col-span-2 text-xs font-bold text-slate-500 font-mono">${item.id}</div>
+          <div class="col-span-3 sm:col-span-3 text-xs sm:text-sm font-extrabold text-[#b80000]">${item.protocolo}</div>
+          <div class="col-span-3 sm:col-span-3 text-xs font-bold text-slate-700">${item.vistoriador}</div>
+          <div class="col-span-4 sm:col-span-4 text-xs font-semibold flex items-center justify-between">
+            <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              item.pendencia.toUpperCase() === 'RETORNO' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+            }">
+              ${item.pendencia}
+            </span>
+            <i class="fa-solid fa-trash-can text-slate-300 group-hover:text-[#b80000] text-xs transition-colors"></i>
+          </div>
+        </div>
+      `).join('');
+
+      infoExibicao.textContent = `Exibindo ${registrosEncontrados.length} registros sincronizados ao vivo da aba GESTAO_PROT.`;
+    }
+
+    // =========================================================================
+    // VISTORIAS E PENDÊNCIAS DO VISTORIADOR
+    // =========================================================================
+    function renderizarListaVistoriasHTML(lista, nomeVistoriador, origemDados) {
+      const container = document.getElementById('listview-vistorias-corpo');
+      const badgeTotal = document.getElementById('badge-total-vistorias');
+      const infoExibicao = document.getElementById('info-exibicao-vistorias');
+
+      badgeTotal.textContent = `${lista.length} ${lista.length === 1 ? 'vistoria' : 'vistorias'}`;
+
+      if (lista.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-slate-500 px-2">
+            <i class="fa-solid fa-folder-open text-2xl text-slate-300 mb-1.5 block"></i>
+            <p class="font-bold text-xs text-slate-700">Nenhuma vistoria encontrada para este filtro.</p>
+          </div>
+        `;
+        infoExibicao.textContent = `0 vistorias exibidas (${origemDados}).`;
+        return;
+      }
+
+      container.innerHTML = lista.map((v) => `
+        <div class="grid grid-cols-12 items-center px-3 py-2.5 hover:bg-red-50/70 transition-colors text-xs group">
+          <div class="col-span-3 text-slate-700">${formatarDataSimples(v.data)}</div>
+          <div class="col-span-4 font-extrabold text-[#b80000]">${v.protocolo}</div>
+          <div class="col-span-2 text-slate-700">${v.metragem} m²</div>
+          <div class="col-span-3 font-semibold text-slate-800 flex items-center justify-between gap-1">
+            <span class="truncate" title="${v.tipo}">${v.tipo}</span>
+            <button type="button" onclick="abrirModalExclusaoVistoria('${v.id || ''}', '${v.protocolo}', '${formatarDataSimples(v.data)}')" class="p-1 text-slate-400 hover:text-[#b80000] transition-colors cursor-pointer shrink-0" title="Apagar vistoria">
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      infoExibicao.textContent = `Exibindo ${lista.length} vistorias (${origemDados}).`;
+    }
+
+    function renderizarPendenciasVistoriadorHTML(lista, nomeVistoriador) {
+      const container = document.getElementById('listview-pendencias-vistoriador-corpo');
+      const badgeTotal = document.getElementById('badge-total-pendencias-vist');
+      const infoExibicao = document.getElementById('info-exibicao-pendencias-vist');
+
+      badgeTotal.textContent = `${lista.length} ${lista.length === 1 ? 'pendência' : 'pendências'}`;
+
+      if (lista.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-slate-500 px-2">
+            <i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-1.5 block"></i>
+            <p class="font-bold text-xs text-slate-700">Nenhuma pendência para ${nomeVistoriador}.</p>
+          </div>
+        `;
+        infoExibicao.textContent = `0 pendências encontradas na aba GESTAO_PROT.`;
+        return;
+      }
+
+      container.innerHTML = lista.map((item) => `
+        <div onclick="abrirModalExclusao('${item.id}', '${item.protocolo}')" class="grid grid-cols-12 items-center px-3 py-2.5 hover:bg-amber-50 transition-colors cursor-pointer group text-xs" title="Clique para excluir esta pendência (ID: ${item.id})">
+          <div class="col-span-2 font-bold text-slate-500 font-mono">${item.id}</div>
+          <div class="col-span-5 font-extrabold text-[#b80000]">${item.protocolo}</div>
+          <div class="col-span-5 flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              item.pendencia.toUpperCase() === 'RETORNO' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+            }">${item.pendencia}</span>
+            <i class="fa-solid fa-trash-can text-slate-300 group-hover:text-[#b80000] text-[11px] transition-colors"></i>
+          </div>
+        </div>
+      `).join('');
+
+      infoExibicao.textContent = `Exibindo ${lista.length} pendências da aba GESTAO_PROT. Clique para excluir.`;
+    }
+
+    async function carregarVistoriasVistoriador(nomeVistoriador) {
+      vistoriadorAtualAtivo = String(nomeVistoriador).trim();
+      ocultarTodasViews();
+      document.getElementById('view-vistoriador').classList.remove('hidden');
+      document.getElementById('view-vistoriador').classList.add('flex');
+
+      document.getElementById('titulo-vistoriador-view').textContent = `PAINEL — ${vistoriadorAtualAtivo}`;
+      document.getElementById('filtro-ativo-label').textContent = `"${vistoriadorAtualAtivo}"`;
+
+      const alvoNormalizado = normalizarTexto(vistoriadorAtualAtivo);
+
+      document.getElementById('listview-vistorias-corpo').innerHTML = `
+        <div class="py-10 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-[#b80000] mb-2 block"></i>
+          <p class="font-semibold text-xs">Carregando vistorias atualizadas da planilha...</p>
+        </div>
+      `;
+      document.getElementById('listview-pendencias-vistoriador-corpo').innerHTML = `
+        <div class="py-10 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-amber-600 mb-2 block"></i>
+          <p class="font-semibold text-xs">Carregando pendências...</p>
+        </div>
+      `;
+
+      const [resVistorias, resPendencias] = await Promise.all([
+        obterTodasVistoriasAoVivo(),
+        obterTodasPendenciasAoVivo()
+      ]);
+
+      const vistoriasDoVistoriador = resVistorias.dados.filter(
+        item => normalizarTexto(item.vistoriador) === alvoNormalizado
+      );
+      window.vistoriasBrutasVistoriador = vistoriasDoVistoriador;
+      processarFiltroVistorias();
+
+      window.dadosConferenciaAtuais = resPendencias.dados;
+      const pendenciasVistoriador = resPendencias.dados.filter(
+        item => normalizarTexto(item.vistoriador) === alvoNormalizado
+      );
+      renderizarPendenciasVistoriadorHTML(pendenciasVistoriador, nomeVistoriador);
+    }
+
+    function mudarFiltroPeriodoVistorias() {
+      processarFiltroVistorias();
+    }
+
+    function processarFiltroVistorias() {
+      const radios = document.getElementsByName('filtro-vistorias-periodo');
+      let modo = 'HOJE';
+      for (const r of radios) {
+        if (r.checked) { modo = r.value; break; }
+      }
+      const listaBruta = window.vistoriasBrutasVistoriador || [];
+      const dataHojeStr = obterDataHojeFormatada();
+      const listaFiltrada = modo === 'HOJE'
+        ? listaBruta.filter(v => formatarDataSimples(v.data) === dataHojeStr)
+        : listaBruta;
+
+      renderizarListaVistoriasHTML(
+        listaFiltrada,
+        vistoriadorAtualAtivo,
+        modo === 'HOJE' ? `Apenas hoje (${dataHojeStr})` : 'Todas as vistorias'
+      );
+    }
+
+    // =========================================================================
+    // MODAIS E GRAVAÇÃO (VISTORIA, PENDÊNCIA, DISTRIBUIÇÃO)
+    // =========================================================================
+    function abrirModalNovaVistoria() {
+      if (!vistoriadorAtualAtivo) return;
+      document.getElementById('subtitulo-modal-vistoria').textContent = `VISTORIADOR: ${vistoriadorAtualAtivo}`;
+      document.getElementById('input-vistoria-data').value = obterDataHojeFormatada();
+      document.getElementById('input-vistoria-protocolo').value = '';
+      document.getElementById('input-vistoria-metragem').value = '';
+      document.getElementById('select-vistoria-tipo').value = 'FUNCIONAMENTO';
+
+      const overlay = document.getElementById('modal-nova-vistoria-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      setTimeout(() => document.getElementById('input-vistoria-protocolo').focus(), 100);
+    }
+
+    function fecharModalNovaVistoria() {
+      const overlay = document.getElementById('modal-nova-vistoria-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    async function salvarNovaVistoria() {
+      const dataVistoria = document.getElementById('input-vistoria-data').value.trim();
+      const protocolo = document.getElementById('input-vistoria-protocolo').value.trim();
+      const metragem = document.getElementById('input-vistoria-metragem').value.trim();
+      const tipo = document.getElementById('select-vistoria-tipo').value;
+      const vistoriador = vistoriadorAtualAtivo;
+
+      if (!dataVistoria || dataVistoria.length < 10) {
+        alert('Por favor, informe uma data válida no formato DD/MM/AAAA.');
+        document.getElementById('input-vistoria-data').focus();
+        return;
+      }
+      if (!protocolo) {
+        alert('Por favor, informe o número do protocolo.');
+        document.getElementById('input-vistoria-protocolo').focus();
+        return;
+      }
+      if (!metragem) {
+        alert('Por favor, informe a metragem.');
+        document.getElementById('input-vistoria-metragem').focus();
+        return;
+      }
+
+      fecharModalNovaVistoria();
+
+      // Atualização otimista imediata na tela e no cache local
+      const novoRegistro = {
+        id: 'TMP_' + Date.now(),
+        data: dataVistoria,
+        protocolo: protocolo,
+        metragem: metragem,
+        tipo: tipo,
+        vistoriador: vistoriador
+      };
+      window.vistoriasBrutasVistoriador = [novoRegistro, ...(window.vistoriasBrutasVistoriador || [])];
+      window.vistoriasBrutasEstatisticas = [novoRegistro, ...(window.vistoriasBrutasEstatisticas || [])];
+      gravarCacheTTL('secip_cache_vistorias_v1', window.vistoriasBrutasEstatisticas);
+      processarFiltroVistorias();
+      atualizarGraficosTelaInicial(window.vistoriasBrutasEstatisticas);
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'insertVistoria',
+          data: dataVistoria,
+          protocolo: protocolo,
+          metragem: metragem,
+          tipo: tipo,
+          vistoriador: vistoriador
+        })
+      }).then(() => {
+        setTimeout(() => obterTodasVistoriasAoVivo(true).then(r => {
+          if (r && r.ok) window.vistoriasBrutasEstatisticas = r.dados;
+        }), 1200);
+      }).catch(err => console.warn('Aviso ao salvar vistoria:', err));
+    }
+
+    let vistoriaParaExcluir = null;
+
+    function abrirModalExclusaoVistoria(id, protocolo, dataStr) {
+      vistoriaParaExcluir = { id: String(id || '').trim(), protocolo: String(protocolo || '').trim(), data: String(dataStr || '').trim() };
+      document.getElementById('modal-exclusao-vistoria-texto').innerHTML =
+        `Tem certeza que deseja apagar este registro de vistoria?<br><strong class="text-[#b80000]">Protocolo: ${protocolo} | Data: ${dataStr}</strong>`;
+      const overlay = document.getElementById('modal-exclusao-vistoria-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function fecharModalExclusaoVistoria() {
+      vistoriaParaExcluir = null;
+      const overlay = document.getElementById('modal-exclusao-vistoria-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    async function executarExclusaoVistoria() {
+      if (!vistoriaParaExcluir) { fecharModalExclusaoVistoria(); return; }
+      const dadosAlvo = { ...vistoriaParaExcluir };
+      fecharModalExclusaoVistoria();
+
+      // Remoção otimista imediata na tela e no cache
+      const filtrarRemovida = (v) => !(
+        (dadosAlvo.id && String(v.id || '').trim() === dadosAlvo.id) ||
+        (String(v.protocolo || '').trim() === dadosAlvo.protocolo && formatarDataSimples(v.data) === dadosAlvo.data)
+      );
+      window.vistoriasBrutasVistoriador = (window.vistoriasBrutasVistoriador || []).filter(filtrarRemovida);
+      window.vistoriasBrutasEstatisticas = (window.vistoriasBrutasEstatisticas || []).filter(filtrarRemovida);
+      gravarCacheTTL('secip_cache_vistorias_v1', window.vistoriasBrutasEstatisticas);
+      processarFiltroVistorias();
+      atualizarGraficosTelaInicial(window.vistoriasBrutasEstatisticas);
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'deleteVistoria',
+          id: dadosAlvo.id,
+          protocolo: dadosAlvo.protocolo,
+          data: dadosAlvo.data,
+          vistoriador: vistoriadorAtualAtivo
+        })
+      }).then(() => {
+        setTimeout(() => obterTodasVistoriasAoVivo(true).then(r => {
+          if (r && r.ok) window.vistoriasBrutasEstatisticas = r.dados;
+        }), 1200);
+      }).catch(err => console.warn('Aviso ao excluir vistoria:', err));
+    }
+
+    let idPendenciaSelecionada = null;
+    let protocoloSelecionado = null;
+
+    function abrirModalExclusao(id, protocolo) {
+      idPendenciaSelecionada = String(id).trim();
+      protocoloSelecionado = String(protocolo).trim();
+      document.getElementById('modal-exclusao-texto').innerHTML =
+        `Deseja excluir essa pendência? <br><strong class="text-[#b80000]">ID: ${id} | Protocolo: ${protocolo}</strong>`;
+      const overlay = document.getElementById('modal-exclusao-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function fecharModalExclusao() {
+      idPendenciaSelecionada = null;
+      protocoloSelecionado = null;
+      const overlay = document.getElementById('modal-exclusao-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    async function executarExclusaoPendencia() {
+      if (!idPendenciaSelecionada) { fecharModalExclusao(); return; }
+      const idParaExcluir = idPendenciaSelecionada;
+      fecharModalExclusao();
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'deletePendencia', id: idParaExcluir })
+        });
+      } catch (err) {
+        console.warn('Aviso ao excluir pendência:', err);
+      }
+
+      if (window.dadosConferenciaAtuais) {
+        window.dadosConferenciaAtuais = window.dadosConferenciaAtuais.filter(
+          item => String(item.id).trim() !== idParaExcluir
+        );
+      }
+
+      if (!document.getElementById('view-vistoriador').classList.contains('hidden') && vistoriadorAtualAtivo) {
+        carregarVistoriasVistoriador(vistoriadorAtualAtivo);
+      } else {
+        carregarConferencia();
+      }
+    }
+
+    function abrirModalInclusao() {
+      document.getElementById('input-novo-protocolo').value = '';
+      const selectVist = document.getElementById('select-novo-vistoriador');
+      selectVist.innerHTML = usuariosPlanilha.map(u => `<option value="${u.nomeGuerra}">${u.nomeGuerra}</option>`).join('');
+      document.getElementById('select-novo-tipo').value = 'DOCUMENTOS';
+      const overlay = document.getElementById('modal-inclusao-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function fecharModalInclusao() {
+      const overlay = document.getElementById('modal-inclusao-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    async function salvarNovaPendencia() {
+      const protocolo = document.getElementById('input-novo-protocolo').value.trim();
+      const vistoriador = document.getElementById('select-novo-vistoriador').value;
+      const pendencia = document.getElementById('select-novo-tipo').value;
+
+      if (!protocolo) {
+        alert('Por favor, informe o número do protocolo.');
+        document.getElementById('input-novo-protocolo').focus();
+        return;
+      }
+
+      fecharModalInclusao();
+
+      const novaPend = { id: 'NOVO', protocolo, vistoriador, pendencia };
+      window.dadosConferenciaAtuais = [novaPend, ...(window.dadosConferenciaAtuais || [])];
+      gravarCacheTTL('secip_cache_pendencias_v1', window.dadosConferenciaAtuais);
+      carregarConferencia();
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'insert', protocolo: protocolo, vistoriador: vistoriador, pendencia: pendencia })
+      }).then(() => {
+        setTimeout(() => obterTodasPendenciasAoVivo(true).then(r => {
+          if (r && r.ok) {
+            window.dadosConferenciaAtuais = r.dados;
+            if (!document.getElementById('view-conferencia').classList.contains('hidden')) carregarConferencia();
+          }
+        }), 1200);
+      }).catch(err => console.warn('Aviso ao salvar pendência:', err));
+    }
+
+    // =========================================================================
+    // BAIRROS E VISTORIADORES (TELA INICIAL)
+    // =========================================================================
+    function renderizarListViewBairros(lista) {
+      const container = document.getElementById('listview-bairros-corpo');
+      const badgeTotal = document.getElementById('badge-total-bairros');
+      const infoExibicao = document.getElementById('info-exibicao-bairros');
+
+      badgeTotal.textContent = `${bairrosPlanilha.length} bairros`;
+
+      if (!lista || lista.length === 0) {
+        const msgErro = window.erroLeituraBairros
+          ? `<p class="text-xs text-red-600 font-semibold mt-2 bg-red-50 inline-block px-3 py-1.5 rounded-lg border border-red-200">Diagnóstico: ${window.erroLeituraBairros}</p>`
+          : `<p class="text-xs text-slate-400 mt-1">A aba CAD_BAIRROS retornou 0 registros ou nenhum item corresponde à busca.</p>`;
+        container.innerHTML = `
+          <div class="py-12 text-center text-slate-500 px-4">
+            <i class="fa-solid fa-map-pin text-3xl text-slate-300 mb-2 block"></i>
+            <p class="font-semibold text-sm">Nenhum bairro exibido.</p>
+            ${msgErro}
+          </div>
+        `;
+        infoExibicao.textContent = '0 bairros exibidos.';
+        return;
+      }
+
+      container.innerHTML = lista.map((b) => `
+        <div class="grid grid-cols-12 items-center px-4 sm:px-6 py-3 hover:bg-red-50/70 transition-colors group text-xs sm:text-sm">
+          <div class="col-span-2 sm:col-span-2 font-mono font-bold text-slate-500">${b.id || '-'}</div>
+          <div class="col-span-6 sm:col-span-7 font-bold text-slate-800 group-hover:text-slate-950">${b.nome}</div>
+          <div class="col-span-4 sm:col-span-3 text-slate-600 font-semibold">
+            <span class="inline-block px-2.5 py-1 rounded-full text-[11px] bg-slate-100 text-slate-700">${b.regiao}</span>
+          </div>
+        </div>
+      `).join('');
+
+      infoExibicao.textContent = `Exibindo ${lista.length} de ${bairrosPlanilha.length} bairros cadastrados.`;
+    }
+
+    function filtrarBairros(termo) {
+      const btnLimpar = document.getElementById('btn-limpar-busca');
+      if (termo.trim().length > 0) btnLimpar.classList.remove('hidden');
+      else btnLimpar.classList.add('hidden');
+      const termoNorm = normalizarTexto(termo);
+      const filtrados = bairrosPlanilha.filter(b =>
+        normalizarTexto(b.nome).includes(termoNorm) ||
+        normalizarTexto(b.regiao).includes(termoNorm) ||
+        String(b.id).includes(termoNorm)
+      );
+      renderizarListViewBairros(filtrados);
+    }
+
+    function limparBuscaBairro() {
+      const input = document.getElementById('input-busca-bairro');
+      input.value = '';
+      input.focus();
+      document.getElementById('btn-limpar-busca').classList.add('hidden');
+      renderizarListViewBairros(bairrosPlanilha);
+    }
+
+    function renderizarBotoesVistoriadores() {
+      const gridVistoriadores = document.getElementById('grid-vistoriadores');
+      gridVistoriadores.innerHTML = '';
+
+      for (let i = 0; i < 8; i++) {
+        const usuario = usuariosPlanilha[i] || {
+          id: i + 1,
+          nomeGuerra: `VISTORIADOR ${i + 1}`,
+          rg: '-',
+          funcao: 'VISTORIADOR',
+          celula: `B${i + 2}`
+        };
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-vistoriador text-white font-bold text-xs sm:text-sm tracking-wider uppercase py-3.5 px-4 rounded-xl cursor-pointer flex items-center justify-center gap-2 text-center';
+        btn.title = `Abrir vistorias de ${usuario.nomeGuerra} (Célula ${usuario.celula})`;
+        btn.textContent = usuario.nomeGuerra;
+
+        btn.addEventListener('click', function() {
+          mostrarTelaVistoriador(this.textContent.trim());
+        });
+
+        gridVistoriadores.appendChild(btn);
+      }
+    }
+
+    // =========================================================================
+    // DISTRIBUIÇÃO (8 ABAS)
+    // =========================================================================
+    function mostrarTelaDistribuicao() {
+      ocultarTodasViews();
+      const vDist = document.getElementById('view-distribuicao');
+      vDist.classList.remove('hidden');
+      vDist.classList.add('flex');
+      fecharTodosDropdowns();
+
+      renderizarAbasDistribuicao();
+      carregarDadosDistribuicaoRegioes();
+    }
+
+    function renderizarAbasDistribuicao() {
+      const container = document.getElementById('container-8-abas');
+      container.innerHTML = REGIOES_FIXAS_DISTRIBUICAO.map(item => {
+        const isActive = (item.regiao === regiaoAtivaDistribuicao);
+        return `
+          <button type="button" onclick="selecionarRegiaoDistribuicao('${item.regiao}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase transition-all cursor-pointer ${
+            isActive
+              ? 'bg-[#b80000] text-white shadow-md'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
+          }">
+            ${item.regiao}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selecionarRegiaoDistribuicao(nomeRegiao) {
+      regiaoAtivaDistribuicao = nomeRegiao;
+      renderizarAbasDistribuicao();
+      atualizarTabelaDistribuicaoAtiva();
+    }
+
+    async function abrirModalIncluirDistribuicao() {
+      document.getElementById('input-dist-protocolo').value = '';
+      regiaoIdentificadaDistribuicao = '';
+      document.getElementById('badge-regiao-identificada').textContent = '-';
+
+      const selectBairro = document.getElementById('select-dist-bairro');
+      selectBairro.innerHTML = '<option value="">Carregando bairros...</option>';
+
+      const overlay = document.getElementById('modal-incluir-distribuicao-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (!bairrosPlanilha || bairrosPlanilha.length === 0) {
+        const resBairros = await obterBairrosAoVivo();
+        if (resBairros.ok) bairrosPlanilha = resBairros.dados;
+      }
+
+      if (!bairrosPlanilha || bairrosPlanilha.length === 0) {
+        selectBairro.innerHTML = '<option value="">Nenhum bairro encontrado em CAD_BAIRROS</option>';
+        return;
+      }
+
+      const bairrosOrdenados = [...bairrosPlanilha].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+      selectBairro.innerHTML = '<option value="">-- Selecione o Bairro --</option>' +
+        bairrosOrdenados.map(b => `<option value="${b.nome.replace(/"/g, '&quot;')}">${b.nome}</option>`).join('');
+
+      setTimeout(() => document.getElementById('input-dist-protocolo').focus(), 100);
+    }
+
+    function fecharModalIncluirDistribuicao() {
+      const overlay = document.getElementById('modal-incluir-distribuicao-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function atualizarRegiaoSelecionadaDistribuicao() {
+      const bairroSelecionado = document.getElementById('select-dist-bairro').value;
+      const badgeRegiao = document.getElementById('badge-regiao-identificada');
+
+      if (!bairroSelecionado) {
+        regiaoIdentificadaDistribuicao = '';
+        badgeRegiao.textContent = '-';
+        return;
+      }
+
+      const registroBairro = bairrosPlanilha.find(
+        b => normalizarTexto(b.nome) === normalizarTexto(bairroSelecionado)
+      );
+
+      regiaoIdentificadaDistribuicao = (registroBairro && registroBairro.regiao && registroBairro.regiao !== '-')
+        ? String(registroBairro.regiao).trim().toUpperCase()
+        : 'OUTROS';
+
+      badgeRegiao.textContent = regiaoIdentificadaDistribuicao;
+    }
+
+    async function salvarNovaDistribuicao() {
+      const protocolo = document.getElementById('input-dist-protocolo').value.trim();
+      const bairro = document.getElementById('select-dist-bairro').value.trim();
+      const regiao = regiaoIdentificadaDistribuicao;
+
+      if (!protocolo) {
+        alert('Por favor, informe o número do protocolo.');
+        document.getElementById('input-dist-protocolo').focus();
+        return;
+      }
+      if (!bairro) {
+        alert('Por favor, selecione o bairro.');
+        document.getElementById('select-dist-bairro').focus();
+        return;
+      }
+
+      fecharModalIncluirDistribuicao();
+
+      const abaCorrespondente = REGIOES_FIXAS_DISTRIBUICAO.find(
+        r => normalizarTexto(r.regiao) === normalizarTexto(regiao)
+      );
+      if (abaCorrespondente) regiaoAtivaDistribuicao = abaCorrespondente.regiao;
+
+      cacheDadosDistribuicao = [['NOVO', protocolo, regiao, bairro], ...(cacheDadosDistribuicao || [])];
+      renderizarAbasDistribuicao();
+      atualizarTabelaDistribuicaoAtiva();
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'insertDistribuicao',
+          protocolo: protocolo,
+          regiao: regiao,
+          bairro: bairro
+        })
+      }).then(() => {
+        setTimeout(() => carregarDadosDistribuicaoRegioes(true), 1200);
+      }).catch(err => console.warn('Aviso ao enviar distribuição para Apps Script:', err));
+    }
+
+    async function carregarDadosDistribuicaoRegioes(forcarRede = false) {
+      const tbody = document.getElementById('listview-distribuicao-corpo');
+      if (!forcarRede) {
+        const cache = lerCacheComTTL('secip_cache_distribuicao_v1', CACHE_TTL_MS.DISTRIBUICAO);
+        if (cache && cache.fresco) {
+          cabecalhosDistribuicao = ['ID', 'PROTOCOLO', 'REGIÃO', 'BAIRRO'];
+          cacheDadosDistribuicao = cache.dados.map(d => Array.isArray(d) ? d : [d.id || '', d.protocolo || '', d.regiao || '', d.bairro || '']);
+          renderizarAbasDistribuicao();
+          atualizarTabelaDistribuicaoAtiva();
+          return;
+        }
+      }
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-10 text-center text-slate-500">
+            <i class="fa-solid fa-spinner fa-spin text-xl text-[#b80000] mb-2 block"></i>
+            <p class="font-semibold text-xs">Lendo dados da distribuição via Apps Script...</p>
+          </td>
+        </tr>
+      `;
+
+      const res = await chamarAppsScriptUnico({ action: 'listDistribuicao' });
+      if (res && res.ok && Array.isArray(res.dados)) {
+        gravarCacheTTL('secip_cache_distribuicao_v1', res.dados);
+        cabecalhosDistribuicao = ['ID', 'PROTOCOLO', 'REGIÃO', 'BAIRRO'];
+        cacheDadosDistribuicao = res.dados.map(d => [
+          d.id || '',
+          d.protocolo || '',
+          d.regiao || '',
+          d.bairro || ''
+        ]);
+      } else {
+        cacheDadosDistribuicao = [];
+      }
+
+      renderizarAbasDistribuicao();
+      atualizarTabelaDistribuicaoAtiva();
+    }
+
+    function atualizarTabelaDistribuicaoAtiva() {
+      const regObj = REGIOES_FIXAS_DISTRIBUICAO.find(r => normalizarTexto(r.regiao) === normalizarTexto(regiaoAtivaDistribuicao)) || { regiao: regiaoAtivaDistribuicao, responsavel: '-' };
+      document.getElementById('distribuicao-titulo-regiao').textContent = `REGIÃO: ${regObj.regiao}`;
+      document.getElementById('distribuicao-responsavel').textContent = `Responsável: ${regObj.responsavel}`;
+
+      const headers = cabecalhosDistribuicao;
+      document.getElementById('listview-distribuicao-cabecalho').innerHTML = `
+        <tr>
+          ${headers.map((h, idx) => `<th class="px-4 py-3 whitespace-nowrap ${idx === 2 ? 'text-[#b80000]' : ''}">${h}</th>`).join('')}
+        </tr>
+      `;
+
+      const alvoNorm = normalizarTexto(regiaoAtivaDistribuicao);
+      const filtrados = cacheDadosDistribuicao.filter(row => normalizarTexto(row[2] || '') === alvoNorm);
+
+      document.getElementById('badge-total-distribuicao').textContent = `${filtrados.length} ${filtrados.length === 1 ? 'protocolo' : 'protocolos'}`;
+
+      const tbody = document.getElementById('listview-distribuicao-corpo');
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${headers.length}" class="py-12 text-center text-slate-500">
+              <i class="fa-solid fa-folder-open text-2xl text-slate-300 mb-2 block"></i>
+              <p class="font-bold text-xs text-slate-700">Nenhum protocolo distribuído para a região ${regObj.regiao}.</p>
+            </td>
+          </tr>
+        `;
+        document.getElementById('info-exibicao-distribuicao').textContent = `0 registros na região ${regObj.regiao}.`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map(row => `
+        <tr class="hover:bg-red-50/70 transition-colors">
+          ${row.map((celula, idx) => {
+            if (idx === 0) return `<td class="px-4 py-3 font-mono font-bold text-slate-500 whitespace-nowrap">${celula || '-'}</td>`;
+            if (idx === 1) return `<td class="px-4 py-3 font-extrabold text-[#b80000] whitespace-nowrap">${celula || '-'}</td>`;
+            if (idx === 2) return `<td class="px-4 py-3 font-bold text-slate-700 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-[11px] bg-red-50 text-[#b80000] border border-red-200">${celula || '-'}</span></td>`;
+            return `<td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${celula || '-'}</td>`;
+          }).join('')}
+        </tr>
+      `).join('');
+
+      document.getElementById('info-exibicao-distribuicao').textContent = `Exibindo ${filtrados.length} registros da região ${regObj.regiao}.`;
+    }
+
+    // =========================================================================
+    // ESTATÍSTICAS E PDF
+    // =========================================================================
+    window.vistoriasBrutasEstatisticas = [];
+
+    function inicializarFiltrosEstatisticas() {
+      const hoje = new Date();
+      const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+      const anoAtual = String(hoje.getFullYear());
+
+      const selectMes = document.getElementById('select-estatistica-mes');
+      if (selectMes) selectMes.value = mesAtual;
+
+      const selectAno = document.getElementById('select-estatistica-ano');
+      if (selectAno) {
+        const anosSet = new Set([
+          String(Number(anoAtual) - 2),
+          String(Number(anoAtual) - 1),
+          anoAtual,
+          String(Number(anoAtual) + 1)
+        ]);
+        (window.vistoriasBrutasEstatisticas || []).forEach(v => {
+          const partes = formatarDataSimples(v.data).split('/');
+          if (partes.length === 3 && partes[2].length === 4) anosSet.add(partes[2]);
+        });
+        const anosOrdenados = Array.from(anosSet).sort((a, b) => Number(b) - Number(a));
+        const valorAnterior = selectAno.value;
+        selectAno.innerHTML = anosOrdenados.map(ano => `<option value="${ano}">${ano}</option>`).join('');
+        selectAno.value = anosSet.has(valorAnterior) && valorAnterior ? valorAnterior : anoAtual;
+      }
+    }
+
+    function mostrarTelaEstatisticas() {
+      ocultarTodasViews();
+      const viewEst = document.getElementById('view-estatisticas');
+      viewEst.classList.remove('hidden');
+      viewEst.classList.add('flex');
+      inicializarFiltrosEstatisticas();
+      carregarEstatisticas(false);
+    }
+
+    async function carregarEstatisticas() {
+      document.getElementById('listview-estatistica-tipos').innerHTML = `
+        <div class="py-10 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-[#b80000] mb-2 block"></i>
+          <p class="font-semibold text-xs">Calculando estatísticas...</p>
+        </div>
+      `;
+      document.getElementById('listview-estatistica-vistoriadores').innerHTML = `
+        <div class="py-10 text-center text-slate-500">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-[#b80000] mb-2 block"></i>
+          <p class="font-semibold text-xs">Calculando produtividade...</p>
+        </div>
+      `;
+
+      const resultado = await obterTodasVistoriasAoVivo(true);
+      window.vistoriasBrutasEstatisticas = resultado.dados || [];
+      processarEstatisticas();
+    }
+
+    function parseMetragemNumerica(val) {
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim().replace(/m²|m2/gi, '').trim();
+      if (!s || s === '-') return 0;
+      if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const num = parseFloat(s);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatarNumeroBR(num) {
+      return Number(num || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function processarEstatisticas() {
+      const mesSelecionado = document.getElementById('select-estatistica-mes').value;
+      const anoSelecionado = document.getElementById('select-estatistica-ano').value;
+      const todas = window.vistoriasBrutasEstatisticas || [];
+
+      const filtradas = todas.filter(v => {
+        const partes = formatarDataSimples(v.data).split('/');
+        if (partes.length !== 3) return false;
+        const mesReg = partes[1].padStart(2, '0');
+        const anoReg = partes[2];
+        return (anoReg === anoSelecionado) && ((mesSelecionado === 'TODOS') || (mesReg === mesSelecionado));
+      });
+
+      document.getElementById('badge-total-estatisticas').textContent = `${filtradas.length} ${filtradas.length === 1 ? 'vistoria no período' : 'vistorias no período'}`;
+
+      const mapaTipos = {};
+      filtradas.forEach(v => {
+        const tipo = (v.tipo && v.tipo !== '-') ? String(v.tipo).trim().toUpperCase() : 'NÃO INFORMADO';
+        mapaTipos[tipo] = (mapaTipos[tipo] || 0) + 1;
+      });
+      const listaTipos = Object.entries(mapaTipos).map(([tipo, qtd]) => ({ tipo, qtd })).sort((a, b) => b.qtd - a.qtd);
+
+      document.getElementById('listview-estatistica-tipos').innerHTML = listaTipos.length === 0
+        ? `<div class="py-10 text-center text-slate-500 px-3"><p class="font-bold text-xs text-slate-700">Nenhuma vistoria registrada no período selecionado.</p></div>`
+        : listaTipos.map(item => `
+            <div class="grid grid-cols-12 items-center px-4 py-3 hover:bg-red-50/70 transition-colors text-xs sm:text-sm">
+              <div class="col-span-8 font-bold text-slate-800">${item.tipo}</div>
+              <div class="col-span-4 text-right font-extrabold text-[#b80000]">${item.qtd}</div>
+            </div>
+          `).join('');
+      document.getElementById('total-qtd-tipos').textContent = filtradas.length;
+
+      const mapaVist = {};
+      let somaMetragemGeral = 0;
+      filtradas.forEach(v => {
+        const vist = (v.vistoriador && v.vistoriador !== '-') ? String(v.vistoriador).trim().toUpperCase() : 'NÃO INFORMADO';
+        if (!mapaVist[vist]) mapaVist[vist] = { vistoriador: vist, qtd: 0, metragem: 0 };
+        mapaVist[vist].qtd += 1;
+        const m = parseMetragemNumerica(v.metragem);
+        mapaVist[vist].metragem += m;
+        somaMetragemGeral += m;
+      });
+      const listaVistoriadores = Object.values(mapaVist).sort((a, b) => b.qtd - a.qtd || b.metragem - a.metragem);
+
+      document.getElementById('listview-estatistica-vistoriadores').innerHTML = listaVistoriadores.length === 0
+        ? `<div class="py-10 text-center text-slate-500 px-3"><p class="font-bold text-xs text-slate-700">Nenhum vistoriador com produção no período selecionado.</p></div>`
+        : listaVistoriadores.map(item => `
+            <div class="grid grid-cols-12 items-center px-4 py-3 hover:bg-red-50/70 transition-colors text-xs sm:text-sm">
+              <div class="col-span-6 font-bold text-slate-800">${item.vistoriador}</div>
+              <div class="col-span-3 text-right font-extrabold text-[#b80000]">${item.qtd}</div>
+              <div class="col-span-3 text-right font-semibold text-slate-700">${formatarNumeroBR(item.metragem)} m²</div>
+            </div>
+          `).join('');
+
+      document.getElementById('total-qtd-vistoriadores').textContent = filtradas.length;
+      document.getElementById('total-metragem-vistoriadores').textContent = `${formatarNumeroBR(somaMetragemGeral)} m²`;
+
+      const selectMesEl = document.getElementById('select-estatistica-mes');
+      const nomeMes = selectMesEl.options[selectMesEl.selectedIndex].text;
+      document.getElementById('info-exibicao-estatisticas').textContent =
+        `Referência: ${nomeMes} / ${anoSelecionado} — ${filtradas.length} vistorias contabilizadas (${formatarNumeroBR(somaMetragemGeral)} m²).`;
+
+      window.dadosConsolidadosEstatisticas = {
+        mesCodigo: mesSelecionado,
+        mesNome: nomeMes,
+        ano: anoSelecionado,
+        totalVistorias: filtradas.length,
+        totalMetragem: somaMetragemGeral,
+        listaTipos,
+        listaVistoriadores
+      };
+    }
+
+    function exportarRelatorioEstatisticasPDF() {
+      const dados = window.dadosConsolidadosEstatisticas;
+      if (!dados || !window.jspdf || !window.jspdf.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 14;
+
+      doc.setFillColor(184, 0, 0);
+      doc.rect(0, 0, pageWidth, 26, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('3º BATALHÃO BOMBEIRO MILITAR — SECIP', margin, 15);
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(13);
+      doc.text(`RELATÓRIO ESTATÍSTICO — ${dados.mesNome.toUpperCase()} / ${dados.ano}`, margin, 36);
+
+      doc.autoTable({
+        startY: 42,
+        head: [['Tipo de Vistoria', 'Quantidade']],
+        body: dados.listaTipos.map(i => [i.tipo, String(i.qtd)]),
+        foot: [['TOTAL GERAL', String(dados.totalVistorias)]]
+      });
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 10,
+        head: [['Vistoriador', 'Qtd. Vistorias', 'Metragem (m²)']],
+        body: dados.listaVistoriadores.map(i => [i.vistoriador, String(i.qtd), `${formatarNumeroBR(i.metragem)} m²`]),
+        foot: [['TOTAL GERAL', String(dados.totalVistorias), `${formatarNumeroBR(dados.totalMetragem)} m²`]]
+      });
+
+      doc.save(`Relatorio_Estatisticas_SECIP_${dados.mesNome.replace(/\s+/g, '_')}_${dados.ano}.pdf`);
+    }
+
+    // =========================================================================
+    // MAPA FORÇA
+    // =========================================================================
+    const POSTOS_GRADUACOES_MF = [
+      { id: 'mf-major', label: 'MAJOR' },
+      { id: 'mf-capitao', label: 'CAPITÃO' },
+      { id: 'mf-1ten', label: '1º TENENTE' },
+      { id: 'mf-2ten', label: '2º TENENTE' },
+      { id: 'mf-subten', label: 'SUB TENENTE' },
+      { id: 'mf-1sgt', label: '1º SARGENTO' },
+      { id: 'mf-2sgt', label: '2º SARGENTO' },
+      { id: 'mf-3sgt', label: '3º SARGENTO' },
+      { id: 'mf-cabo', label: 'CABO' },
+      { id: 'mf-soldado', label: 'SOLDADO' }
+    ];
+    const VIATURAS_MF = [
+      { id: 'mf-carros', label: 'CARROS' },
+      { id: 'mf-motos', label: 'MOTOS' }
+    ];
+    window.qtdVistoriasHojeMapaForca = 0;
+
+    function renderizarLinhasMapaForca() {
+      document.getElementById('mf-lista-efetivo').innerHTML = POSTOS_GRADUACOES_MF.map(item => `
+        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50 transition-colors">
+          <span class="font-bold text-slate-800 uppercase text-[11px]">${item.label}</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="alterarQtdMapaForca('${item.id}', -1)" class="w-6 h-6 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold flex items-center justify-center cursor-pointer text-xs">-</button>
+            <span id="${item.id}" class="w-7 text-center font-extrabold text-slate-900 text-xs">0</span>
+            <button type="button" onclick="alterarQtdMapaForca('${item.id}', 1)" class="w-6 h-6 rounded-md bg-[#b80000] hover:bg-[#990000] text-white font-extrabold flex items-center justify-center cursor-pointer text-xs">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('mf-lista-viaturas').innerHTML = VIATURAS_MF.map(item => `
+        <div class="flex items-center justify-between px-3 py-1.5 hover:bg-slate-50 transition-colors">
+          <span class="font-bold text-slate-800 uppercase text-[11px]">${item.label}</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="alterarQtdMapaForca('${item.id}', -1)" class="w-6 h-6 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold flex items-center justify-center cursor-pointer text-xs">-</button>
+            <span id="${item.id}" class="w-7 text-center font-extrabold text-slate-900 text-xs">0</span>
+            <button type="button" onclick="alterarQtdMapaForca('${item.id}', 1)" class="w-6 h-6 rounded-md bg-[#b80000] hover:bg-[#990000] text-white font-extrabold flex items-center justify-center cursor-pointer text-xs">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      atualizarTotaisMapaForca();
+    }
+
+    function alterarQtdMapaForca(elementId, delta) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      let novo = (parseInt(el.textContent, 10) || 0) + delta;
+      if (novo < 0) novo = 0;
+      el.textContent = String(novo);
+      atualizarTotaisMapaForca();
+    }
+
+    function atualizarTotaisMapaForca() {
+      const totEf = POSTOS_GRADUACOES_MF.reduce((acc, i) => acc + (parseInt(document.getElementById(i.id).textContent, 10) || 0), 0);
+      const totVtr = VIATURAS_MF.reduce((acc, i) => acc + (parseInt(document.getElementById(i.id).textContent, 10) || 0), 0);
+      document.getElementById('mf-total-efetivo').textContent = String(totEf);
+      document.getElementById('mf-total-viaturas').textContent = String(totVtr);
+    }
+
+    async function abrirModalMapaForca() {
+      const dataHoje = obterDataHojeFormatada();
+      document.getElementById('subtitulo-mapa-forca-data').textContent = `Data: ${dataHoje}`;
+      document.getElementById('mf-projetos-analisados').textContent = '0';
+      renderizarLinhasMapaForca();
+
+      const elVist = document.getElementById('mf-vistorias-realizadas');
+      elVist.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+      window.qtdVistoriasHojeMapaForca = 0;
+
+      const overlay = document.getElementById('modal-mapa-forca-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const resVist = await obterTodasVistoriasAoVivo();
+      const vistoriasHoje = (resVist.dados || []).filter(v => formatarDataSimples(v.data) === dataHoje);
+      window.qtdVistoriasHojeMapaForca = vistoriasHoje.length;
+      elVist.textContent = String(window.qtdVistoriasHojeMapaForca);
+    }
+
+    function fecharModalMapaForca() {
+      const overlay = document.getElementById('modal-mapa-forca-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function confirmarMapaForcaPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) return;
+      const dataHoje = obterDataHojeFormatada();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      doc.setFontSize(14);
+      doc.text(`MAPA FORÇA — ${dataHoje}`, 14, 20);
+      doc.autoTable({
+        startY: 28,
+        body: [
+          ['VISTORIAS REALIZADAS', String(window.qtdVistoriasHojeMapaForca || 0)],
+          ['PROJETOS ANALISADOS', document.getElementById('mf-projetos-analisados').textContent]
+        ]
+      });
+      doc.save(`Mapa_Forca_SECIP_${dataHoje.replace(/\//g, '-')}.pdf`);
+      fecharModalMapaForca();
+    }
+
+    // =========================================================================
+    // MENUS, MODAIS GERAIS E GRÁFICOS
+    // =========================================================================
+    function toggleDropdown(menuId, event) {
+      event.stopPropagation();
+      const targetMenu = document.getElementById(menuId);
+      const isAlreadyOpen = targetMenu.classList.contains('show');
+      fecharTodosDropdowns();
+      if (!isAlreadyOpen) targetMenu.classList.add('show');
+    }
+
+    function fecharTodosDropdowns() {
+      document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+    }
+
+    document.addEventListener('click', () => fecharTodosDropdowns());
+
+    function selecionarSubmenu(categoria, opcao) {
+      fecharTodosDropdowns();
+      if (categoria === 'CADASTRO' && opcao === 'BAIRROS') { mostrarTelaBairros(); return; }
+      if (categoria === 'GESTÃO' && opcao === 'CONFERÊNCIA') { mostrarTelaConferencia(); return; }
+      if (categoria === 'CADASTRO' && opcao === 'USUÁRIOS') {
+        const listaHtml = usuariosPlanilha.map(u => `
+          <tr class="border-b border-slate-100">
+            <td class="py-1.5 px-2 font-mono text-xs text-slate-500">${u.celula}</td>
+            <td class="py-1.5 px-2 font-bold text-slate-800">${u.nomeGuerra}</td>
+            <td class="py-1.5 px-2 text-slate-600">${u.rg}</td>
+            <td class="py-1.5 px-2 text-xs text-slate-500">${u.funcao}</td>
+          </tr>
+        `).join('');
+        abrirModal('CADASTRO > USUÁRIOS (CAD_USUARIO)', `<table class="w-full text-left text-xs"><tbody>${listaHtml}</tbody></table>`, 'fa-users');
+        return;
+      }
+      abrirModal(`${categoria} > ${opcao}`, `Módulo de <strong>${opcao}</strong> selecionado.`, 'fa-folder-open');
+    }
+
+    function navegarMenu(secao) {
+      fecharTodosDropdowns();
+      if (secao === 'ESTATÍSTICAS') { mostrarTelaEstatisticas(); return; }
+      if (secao === 'MAPA FORÇA') { abrirModalMapaForca(); return; }
+      mostrarTelaInicial();
+      abrirModal(`Módulo: ${secao}`, `Você selecionou a aba <strong>${secao}</strong>.`, 'fa-folder-open');
+    }
+
+    function abrirModal(titulo, mensagem, icone) {
+      document.getElementById('modal-titulo').textContent = titulo;
+      document.getElementById('modal-corpo').innerHTML = mensagem;
+      document.getElementById('modal-icon').className = `fa-solid ${icone}`;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function fecharModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    let chartAnualInstance = null;
+    let chartMesAtualInstance = null;
+
+    function inicializarGraficosTelaInicial() {
+      const ctxAnual = document.getElementById('graficoAnual').getContext('2d');
+      chartAnualInstance = new Chart(ctxAnual, {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+          datasets: [{
+            label: 'Vistorias Realizadas',
+            data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            backgroundColor: '#b80000',
+            hoverBackgroundColor: '#e00000',
+            borderRadius: 6,
+            barPercentage: 0.62
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const ctxMesAtual = document.getElementById('graficoMesAtual').getContext('2d');
+      chartMesAtualInstance = new Chart(ctxMesAtual, {
+        type: 'doughnut',
+        data: {
+          labels: ['Sem registros no mês'],
+          datasets: [{
+            data: [1],
+            backgroundColor: ['#cbd5e1'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+    }
+
+    function atualizarGraficosTelaInicial(vistoriasLista) {
+      if (!chartAnualInstance || !chartMesAtualInstance) {
+        inicializarGraficosTelaInicial();
+      }
+
+      const lista = Array.isArray(vistoriasLista) ? vistoriasLista : [];
+      const hoje = new Date();
+      const anoVigente = String(hoje.getFullYear());
+      const mesVigente = String(hoje.getMonth() + 1).padStart(2, '0');
+
+      const totaisPorMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      const contagemTiposMesVigente = {};
+
+      lista.forEach((v) => {
+        const dataFmt = formatarDataSimples(v.data);
+        const partes = dataFmt.split('/');
+        if (partes.length !== 3) return;
+
+        const mesStr = partes[1].padStart(2, '0');
+        const anoStr = partes[2];
+        const mesIdx = parseInt(mesStr, 10) - 1;
+
+        if (anoStr === anoVigente && mesIdx >= 0 && mesIdx < 12) {
+          totaisPorMes[mesIdx] += 1;
+
+          if (mesStr === mesVigente) {
+            const tipoRaw = (v.tipo && String(v.tipo).trim() !== '' && String(v.tipo).trim() !== '-')
+              ? String(v.tipo).trim().toUpperCase()
+              : 'NÃO INFORMADO';
+            contagemTiposMesVigente[tipoRaw] = (contagemTiposMesVigente[tipoRaw] || 0) + 1;
+          }
+        }
+      });
+
+      chartAnualInstance.data.datasets[0].data = totaisPorMes;
+      chartAnualInstance.update();
+
+      const entradasTipos = Object.entries(contagemTiposMesVigente).sort((a, b) => b[1] - a[1]);
+      const paletaCores = [
+        '#b80000',
+        '#1e293b',
+        '#d97706',
+        '#0f766e',
+        '#4f46e5',
+        '#be185d',
+        '#64748b'
+      ];
+
+      if (entradasTipos.length === 0) {
+        chartMesAtualInstance.data.labels = ['Sem vistorias no mês vigente'];
+        chartMesAtualInstance.data.datasets[0].data = [1];
+        chartMesAtualInstance.data.datasets[0].backgroundColor = ['#e2e8f0'];
+      } else {
+        chartMesAtualInstance.data.labels = entradasTipos.map(([tipo]) => tipo);
+        chartMesAtualInstance.data.datasets[0].data = entradasTipos.map(([, qtd]) => qtd);
+        chartMesAtualInstance.data.datasets[0].backgroundColor = entradasTipos.map(
+          (_, idx) => paletaCores[idx % paletaCores.length]
+        );
+      }
+      chartMesAtualInstance.update();
+    }
+
+    const CACHE_KEYS_SECIP = {
+      VISTORIAS: 'secip_cache_vistorias_v1',
+      USUARIOS: 'secip_cache_usuarios_v1'
+    };
+
+    function salvarCacheLocalSecip(chave, valor) {
+      try {
+        localStorage.setItem(chave, JSON.stringify({ ts: Date.now(), dados: valor }));
+      } catch (_) {}
+    }
+
+    function lerCacheLocalSecip(chave) {
+      try {
+        const bruto = localStorage.getItem(chave);
+        if (!bruto) return null;
+        const parsed = JSON.parse(bruto);
+        return (parsed && Array.isArray(parsed.dados)) ? parsed.dados : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function definirLoadingGraficos(ativo) {
+      const s1 = document.getElementById('status-grafico-anual');
+      const s2 = document.getElementById('status-grafico-mes');
+      if (s1) s1.classList.toggle('hidden', !ativo);
+      if (s2) s2.classList.toggle('hidden', !ativo);
+    }
+
+    async function atualizarGraficosAoVivo() {
+      definirLoadingGraficos(true);
+      try {
+        const res = await obterTodasVistoriasAoVivo();
+        if (res && res.ok && Array.isArray(res.dados)) {
+          window.vistoriasBrutasEstatisticas = res.dados;
+          salvarCacheLocalSecip(CACHE_KEYS_SECIP.VISTORIAS, res.dados);
+          atualizarGraficosTelaInicial(res.dados);
+          atualizarStatusSync('online', 'Planilha Sincronizada');
+        }
+      } finally {
+        definirLoadingGraficos(false);
+      }
+    }
+
+    const _mostrarTelaInicialOriginal = mostrarTelaInicial;
+    mostrarTelaInicial = function() {
+      _mostrarTelaInicialOriginal();
+      if (Array.isArray(window.vistoriasBrutasEstatisticas) && window.vistoriasBrutasEstatisticas.length > 0) {
+        atualizarGraficosTelaInicial(window.vistoriasBrutasEstatisticas);
+      }
+      atualizarGraficosAoVivo();
+    };
+
+    const _sincronizarPlanilhaOriginal = sincronizarPlanilha;
+    sincronizarPlanilha = async function(manual = false) {
+      definirLoadingGraficos(true);
+      try {
+        await _sincronizarPlanilhaOriginal(manual);
+        if (Array.isArray(usuariosPlanilha) && usuariosPlanilha.length > 0) {
+          salvarCacheLocalSecip(CACHE_KEYS_SECIP.USUARIOS, usuariosPlanilha);
+        }
+        if (Array.isArray(window.vistoriasBrutasEstatisticas)) {
+          salvarCacheLocalSecip(CACHE_KEYS_SECIP.VISTORIAS, window.vistoriasBrutasEstatisticas);
+          atualizarGraficosTelaInicial(window.vistoriasBrutasEstatisticas);
+        }
+      } finally {
+        definirLoadingGraficos(false);
+      }
+    };
+
+    // 1. Carrega cache local imediatamente para exibição instantânea na entrada
+    const usuariosCache = lerCacheLocalSecip(CACHE_KEYS_SECIP.USUARIOS);
+    if (usuariosCache && usuariosCache.length > 0) {
+      usuariosPlanilha = usuariosCache.slice(0, 8);
+    }
+
+    inicializarGraficosTelaInicial();
+    renderizarBotoesVistoriadores();
+
+    const vistoriasCache = lerCacheLocalSecip(CACHE_KEYS_SECIP.VISTORIAS);
+    if (vistoriasCache && vistoriasCache.length > 0) {
+      window.vistoriasBrutasEstatisticas = vistoriasCache;
+      atualizarGraficosTelaInicial(vistoriasCache);
+    }
+
+    // 2. Faz APENAS UMA chamada unificada (bootstrap) em segundo plano para atualizar tudo de uma vez
+    sincronizarPlanilha(false);
+</script>
+</body>
+</html>
